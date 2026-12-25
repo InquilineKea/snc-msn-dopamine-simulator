@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; worker-src blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'">
+  <title>MSNdopamineneuron | Interactive dopamine neuron simulator</title>
+  <meta name="description" content="Stimulate a dopamine neuron, compare D1 and D2 signaling, and explore synaptic plasticity in your browser. Simulated anatomy for educational use.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="atlas.css">
+  <link rel="stylesheet" href="feedback.css">
+  <link rel="stylesheet" href="cell.css">
+  <link rel="stylesheet" href="reconstruction.css">
+  <link rel="stylesheet" href="trials.css">
+  <link rel="stylesheet" href="circuit.css">
+  <link rel="stylesheet" href="performance.css">
+  <script defer src="public-cells.js"></script>
+  <script defer src="channels.js"></script>
+  <script defer src="nigra.js"></script>
+  <script defer src="spine-dynamics.js"></script>
+  <script defer src="anatomy.js"></script>
+  <script defer src="homeostasis.js"></script>
+  <script defer src="systems.js"></script>
+  <script defer src="cable.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="cell-map.js"></script>
+  <script defer src="reconstruction.js"></script>
+  <script defer src="neuron.js"></script>
+  <script defer src="terminal.js"></script>
+  <script defer src="sources/backbones.js"></script>
+  <script defer src="sources/feedback-structures.js"></script>
+  <script defer src="molecules.js"></script>
+  <script defer src="feedback.js"></script>
+  <script defer src="tissue.js"></script>
+  <script defer src="instruments.js"></script>
+  <script defer src="trials.js"></script>
+  <script defer src="molecular-batch.js"></script>
+  <script defer src="spine-gpu.js"></script>
+  <script defer src="compute-workers.js"></script>
+  <script defer src="acceleration.js"></script>
+  <script defer src="performance-panel.js"></script>
+  <script defer src="trial-panel.js"></script>
+  <script defer src="circuit-panel.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 42 42" class="logo" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="2.3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M21 22 9 15V7m0 8-6 4m18 3 2-12 6-6m-6 6-6-6m4 18 12-6 5 2m-5-2 1-6M21 22l10 8 7-2m-7 2 1 7M21 22l-6 9-8 1m8-1 3 7"/>
+        </g>
+        <g fill="currentColor"><circle cx="21" cy="22" r="5.6"/><circle cx="9" cy="7" r="2.6"/><circle cx="29" cy="4" r="2.6"/><circle cx="38" cy="18" r="2.6"/><circle cx="32" cy="37" r="2.6"/><circle cx="7" cy="32" r="2.6"/></g>
+      </svg>
+      <span class="project-name">MSNdopamineneuron</span>
+    </div>
+    <div class="group workspaces" aria-label="Workspace">
+      <button data-workspace="cell" aria-pressed="true"><i data-icon="branch"></i>Whole cell</button>
+      <button data-workspace="molecules"><i data-icon="dots"></i>Proteins 3D</button>
+      <button data-workspace="loops"><i data-icon="rotate"></i>Feedback</button>
+      <button data-workspace="tissue"><i data-icon="scope"></i>Human tissue</button>
+    </div>
+    <div class="tools">
+      <button id="performanceButton" class="quiet" aria-label="Performance and acceleration" title="Performance and acceleration" aria-haspopup="dialog"><i data-icon="bars"></i><span>Performance</span></button>
+      <button id="notes" class="quiet" aria-label="Model notes" title="Model notes &amp; sources"><i data-icon="book"></i><span>Model notes</span></button>
+      <button id="export" class="quiet" aria-label="Export CSV" title="Export recording and parameters to CSV"><i data-icon="download"></i><span>Export CSV</span></button>
+    </div>
+    <div class="transport">
+      <span id="timer"><b class="light"></b><span id="clock">00:00.000</span></span>
+      <span class="select"><select id="speed" aria-label="Simulation speed">
+        <option value="0.02">0.02&times;</option>
+        <option value="0.1">0.1&times;</option><option value="0.25">0.25&times;</option>
+        <option value="0.5" selected>0.5&times;</option><option value="1">1&times;</option><option value="2">2&times;</option>
+      </select></span>
+      <button id="reset" class="square" title="Reset simulation and all controls" aria-label="Reset simulation and all controls"><i data-icon="reset"></i></button>
+      <button id="play" class="primary"><i data-icon="pause"></i>Pause</button>
+    </div>
+    <span id="still" hidden>Published microscopy &middot; simulation paused</span>
+  </header>
+  <main>
+    <section class="panel cell-view" aria-label="Neuron and live measurements">
+      <div id="scene" class="spatial">
+        <canvas id="neuron" role="img" aria-label="Schematic medium spiny neuron with dendritic spines, synaptic activity and axon"></canvas>
+        <div id="terminalMap" hidden></div>
+        <div id="projection" hidden>
+          <div class="row projection-head">
+            <h1>Simulated SNc &rarr; MSN</h1>
+            <button id="rotateReset" title="Reset the orientation of both cells"><i data-icon="rotate"></i>Reset view</button>
+          </div>
+          <div class="projection-labels">
+            <div class="gold">SNc <span id="sncLabel"></span></div>
+            <button id="projectionDA" title="Inspect the connected dopamine terminal in VMAT2"></button>
+            <div class="cyan"><b id="receiverLabel"></b> <span id="receiverV"></span></div>
+          </div>
+          <div class="projection-map">
+            <canvas id="circuitMap" role="img" aria-label="Generated SNc and MSN models. Drag to rotate, select a branch to probe. Dashed projection is modeled."></canvas>
+          </div>
+          <div class="row projection-key"><span id="sncProbe"></span><span id="projectionLine"></span><span id="msnProbe"></span></div>
+          <div id="molecularStrip">
+            <canvas id="headLens" role="img" aria-label="Selected spine with actin and synaptic receptors, schematic"></canvas>
+            <div class="spine-size"><b id="headNumber"></b><span id="headSize"></span><span id="neckSize"></span></div>
+            <div id="poolBars"></div>
+            <div id="actinBar"></div>
+          </div>
+        </div>
+        <div class="scene-title">
+          <h1 id="sceneTitle">Medium spiny neuron</h1>
+          <div id="cellSubtitle"><span id="cellLabel">D1 &middot; Direct pathway</span><span class="separator">/</span><span id="regionLabel">60 compartments</span></div>
+          <div id="terminalSubtitle" hidden><span class="gold">&#9679; Dopamine</span><span class="separator">/</span><span class="cyan">&#9679; Protons (H+)</span></div>
+        </div>
+        <div class="views">
+          <button id="inside" title="Inspect soma organelles"><i data-icon="scope"></i><span>Inside soma</span></button>
+          <button id="terminalButton" title="Explore dopamine loading and release"><i data-icon="vesicle"></i><span>VMAT2 lab</span></button>
+          <button id="detail" aria-pressed="false"><i data-icon="lens"></i><span>Spine view</span></button>
+          <button class="square" id="expand" aria-label="Expand neuron view" title="Expand or restore neuron view"><i data-icon="expand"></i></button>
+        </div>
+        <div id="mapSwitch" class="group" hidden>
+          <button data-side="loading" aria-pressed="true">Loading</button>
+          <button data-side="release" aria-pressed="false">Release</button>
+        </div>
+        <div class="legend">
+          <span class="cyan"><b></b>Glutamate</span><span class="purple"><b></b>GABA</span><span class="gold"><b></b>Dopamine</span>
+        </div>
+        <div id="layers" class="group" aria-label="Color branches by">
+          <button data-layer="v" aria-pressed="true">Voltage</button>
+          <button data-layer="ca">Ca&sup2;+</button>
+          <button data-layer="atp">ATP</button>
+        </div>
+        <div id="scaleBar"><span id="scaleLow"></span><i></i><span id="scaleHigh"></span></div>
+        <div id="replay" hidden>
+          <button id="replayPlay" aria-label="Play captured voltage in slow motion"><i data-icon="play"></i></button>
+          <output id="replayTime"></output>
+          <input id="scrub" type="range" min="0" max="1999" step="1" aria-label="Inspect captured voltage in 0.1 ms steps">
+          <button id="leaveReplay">Exit replay</button>
+        </div>
+        <div class="zoom">
+          <button id="orient" class="square" title="Reset 3D rotation and scale" aria-label="Reset 3D view"><i data-icon="rotate"></i></button>
+          <button id="labels" class="square" title="Show or hide anatomy labels" aria-label="Anatomy labels" aria-pressed="true"><i data-icon="tag"></i></button>
+          <div class="group">
+            <button class="square" id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button id="fit" title="Reset zoom and position">100%</button>
+            <button class="square" id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div id="metrics">
+        <div><small><i data-icon="pulse"></i>Soma</small><strong id="vm" class="cyan"></strong> mV</div>
+        <div><small><i data-icon="bars"></i>Firing rate</small><strong id="hz"></strong> Hz</div>
+        <div><small><i data-icon="dots"></i>Extracellular DA</small><strong id="da" class="gold"></strong> nM</div>
+        <div title="Area-weighted receiving cell energy availability"><small><i data-icon="bolt"></i>Cell ATP</small><strong id="cellATP"></strong> %</div>
+        <div><small><i data-icon="branch"></i>Spines</small><strong id="count"></strong></div>
+      </div>
+      <div id="poolMeters" hidden>
+        <div><small>Cytosolic DA</small><strong id="cytMeter"></strong> au</div>
+        <div><small>Vesicular DA</small><strong id="vesMeter"></strong> au</div>
+        <div><small>Loading</small><strong class="purple" id="packMeter"></strong> au/s</div>
+        <div><small>Release</small><strong id="releaseMeter"></strong> au/s</div>
+        <div><small>Outside DA</small><strong class="gold" id="outsideMeter"></strong> nM</div>
+      </div>
+    </section>
+
+    <section class="panel recording">
+      <div class="row plot-head">
+        <h2><i data-icon="pulse"></i>Recording</h2>
+        <div id="plots" class="group">
+          <button data-plot="voltage" aria-pressed="true">Voltage</button>
+          <button data-plot="da">Dopamine</button>
+          <button data-plot="stores">Vesicles</button>
+          <button data-plot="psp">Synaptic</button>
+          <button data-plot="signal">Signaling</button>
+        </div>
+        <div id="loopPlots" class="group" hidden>
+          <button data-plot="redox">Redox</button>
+          <button data-plot="thLoop">TH</button>
+          <button data-plot="energy">Energy</button>
+          <button data-plot="stores">Vesicles</button>
+          <button data-plot="da">Dopamine</button>
+        </div>
+        <div id="cellPlots" class="group" hidden>
+          <button data-plot="voltage">Voltage</button>
+          <button data-plot="contact">Spine</button>
+          <button data-plot="metabolic">Energy</button>
+          <button data-plot="gene">Proteins</button>
+          <button data-plot="outside">Glia</button>
+        </div>
+        <div id="circuitPlots" class="group" hidden>
+          <button data-plot="pairV">Spikes</button>
+          <button data-plot="pairDA">DA</button>
+          <button data-plot="contact">Spine</button>
+          <button data-plot="trafficking">AMPA</button>
+          <button data-plot="actin">Actin</button>
+          <button data-plot="gates">Channels</button>
+        </div>
+        <span class="select"><select id="window" aria-label="Recording window">
+          <option value="200">200 ms</option>
+          <option value="1000">1 s</option><option value="2000" selected>2 s</option>
+          <option value="5000">5 s</option><option value="10000">10 s</option>
+        </select></span>
+      </div>
+      <div class="graph"><canvas id="plot" role="img" aria-label="Scrolling simulated voltage recording in millivolts"></canvas><output id="tip" hidden></output></div>
+      <div id="plotKeys" class="keys"></div>
+    </section>
+
+    <aside class="panel" id="experiment">
+      <div class="inspector">
+        <div class="row">
+          <h2><i data-icon="tune"></i>Experiment</h2>
+          <span class="select"><select id="preset" aria-label="Load experiment preset, resets parameters">
+            <option value="balanced">Balanced input</option><option value="rest">At rest</option>
+            <option value="drive">Cortical burst</option><option value="inhibit">High inhibition</option>
+            <option value="low">DA depletion</option><option value="custom" disabled>Custom</option>
+          </select></span>
+        </div>
+        <div class="row specimen">
+          <label for="sample">Neuron</label>
+          <span class="select"><select id="sample" aria-label="Neuron sample, starts a fresh run">
+            <option value="circuit">SNc &rarr; MSN &middot; circuit</option>
+            <option value="msn">Simulated MSN &middot; 3D</option>
+            <option value="l3">Prefrontal L3 &middot; 3D</option>
+            <option value="">MSN &middot; calibrated tree</option>
+          </select></span>
+        </div>
+        <div class="pathways group" id="pathways">
+          <button data-type="D1" aria-pressed="true"><b>D1</b>Direct</button>
+          <button data-type="D2" aria-pressed="false"><b>D2</b>Indirect</button>
+        </div>
+        <div id="l3Label" hidden>Simulated L3 &middot; Glutamatergic</div>
+        <button id="openCircuit" data-page="circuit"><i data-icon="branch"></i>SNc &rarr; MSN<span>Start circuit</span><i data-icon="arrow"></i></button>
+        <button id="pairedTrials"><i data-icon="pulse"></i>Paired experiments <span>6 protocols</span><i data-icon="arrow"></i></button>
+      </div>
+      <nav aria-label="Experiment controls">
+        <button data-page="inputs" aria-pressed="true">Cell</button>
+        <button data-page="systems">Systems</button>
+        <button data-page="vesicles">VMAT2</button>
+        <button data-page="proteins">Proteins</button>
+        <button data-page="signals">Signals</button>
+        <button data-page="spines">Spines</button>
+      </nav>
+      <div class="scroll">
+        <section id="circuit" hidden>
+          <div class="row circuit-heading"><h3>SNc stimulation</h3><button id="linkSwitch" aria-pressed="true">Connected</button></div>
+          <div class="stim">
+            <button id="exciteSNc" class="gold">+300 pA</button>
+            <button id="inhibitSNc" class="purple">Pause drive</button>
+            <button id="runCircuit" class="cyan">Run 1 s</button>
+          </div>
+          <p id="projectionCount"></p>
+          <div class="row circuit-target">
+            <span class="select"><select id="circuitBranch" aria-label="MSN dendrite"></select></span>
+            <span class="select"><select id="circuitSite" aria-label="MSN contact"></select></span>
+          </div>
+          <div class="twin">
+            <button id="testContact">Glutamate</button>
+            <button id="pairCue" class="primary">Pair + compare</button>
+          </div>
+          <p id="cueDescription"></p>
+          <div id="pairOutcome" hidden aria-live="polite"></div>
+          <details><summary>SNc neuron &amp; axon</summary>
+            <div id="sncReadings" class="values"></div><div id="sncControls"></div>
+          </details>
+          <details><summary>MSN active dendrite</summary>
+            <div id="activeReadings" class="values"></div><div id="activeControls"></div>
+          </details>
+          <details><summary>Receptors &amp; actin</summary>
+            <div id="molecularReadings" class="values"></div><div id="remodelControls"></div>
+          </details>
+          <details><summary>What is simulated?</summary>
+            <p>Both 3D trees are generated, not traced specimens. They are drawn at separate scales. Drag to rotate and click a branch to inspect.</p>
+            <p>The dashed extension, 8 ms delay, shared striatal DA pool and MSN contacts are simulated. The highlighted spine receives glutamate, not a direct DA synapse. Receptor pools, rates and shape changes are illustrative and accelerated.</p>
+            <p>Live dopamine comes only from propagated SNc spikes. Paired experiments, fast terminal conditioning and VMAT2/variant comparisons are separate reference protocols with prescribed drive.</p>
+          </details>
+        </section>
+        <section id="inputs">
+          <div class="row probe-head">
+            <label for="probeSite"><i data-icon="lens"></i>Probe</label>
+            <span class="select"><select id="probeSite"></select></span>
+          </div>
+          <div id="siteReadings">
+            <div>Vm (mV)<b id="probeV"></b></div>
+            <div>Ca&sup2;+ (rel.)<b id="probeCa"></b></div>
+            <div>ATP<b id="probeATP"></b></div>
+            <div title="Whole-cell release index, not input at the probe"><span id="releaseName">GABA out</span><b id="probeOut"></b></div>
+          </div>
+          <p id="probeHelp">Select a branch on the cell to move the recording electrode.</p>
+          <button id="inspectSite" class="structure-link"></button>
+          <div class="stim">
+            <button data-fire="eps" class="cyan" title="Deliver AMPA + NMDA input at the dendritic probe"><i data-icon="up"></i>Glutamate</button>
+            <button data-fire="ips" class="purple" title="Deliver a GABA-A + GABA-B input"><i data-icon="down"></i>GABA</button>
+            <button data-fire="burst" class="gold" title="Add 28 Hz of terminal drive for 280 ms"><i data-icon="bolt"></i>DA burst</button>
+          </div>
+          <div id="capture">
+            <div class="row"><h3>Capture a response</h3><span>200 ms</span></div>
+            <div class="twin">
+              <button id="oneTrain">Focal train</button>
+              <button id="allTrain" class="primary">8 branches</button>
+              <button id="somaPulse" hidden>Pulse soma</button>
+            </div>
+            <p id="captureInfo"></p>
+            <button id="compareSites"><i data-icon="pulse"></i>Compare equal input</button>
+            <div id="captureResult" hidden></div>
+          </div>
+          <div class="row cell-run"><button id="stepCell">Step 1 ms</button><button id="fastCell"><i data-icon="forward"></i>Run 1 s</button></div>
+          <details id="homeostasis">
+            <summary>Inside the cell</summary>
+            <div id="organelleReadout" class="values"></div>
+            <div id="powerControls"></div>
+            <p>These controls affect the receiving cell, not the dopamine terminal. Calcium, ATP and biosynthesis are relative model values.</p>
+          </details>
+          <details id="membraneControls"><summary>Ion channels &amp; pumps</summary>
+            <div id="currents" class="values"></div>
+            <div id="channelSliders"></div>
+          </details>
+          <details open><summary>Background drive</summary><div id="driveControls"></div></details>
+          <details><summary>Synaptic strength &amp; reversal</summary><div id="synControls"></div>
+            <p>GABA can depolarize at rest and inhibit near threshold. The isolated probe starts at &minus;56 mV.</p>
+          </details>
+          <button class="assay" id="assay"><i data-icon="pulse"></i><span>Run current clamp<small>Rheobase sweep &amp; isolated PSPs</small></span><i data-icon="arrow"></i></button>
+        </section>
+        <section id="systems" hidden>
+          <div class="row probe-head"><label for="sectionSite">Section</label>
+            <span class="select"><select id="sectionSite"></select></span>
+          </div>
+          <div class="system-grid group" aria-label="Cell systems">
+            <button data-system="spine">Spine</button><button data-system="ions">Ions</button>
+            <button data-system="mito">Mitochondria</button><button data-system="energy">Metabolism</button>
+            <button data-system="genes">Genes</button><button data-system="glia">Glia</button>
+          </div>
+          <div id="systemSummary"></div>
+          <div id="sitePicker" class="row"><label for="singleSpine">Contact</label><span class="select"><select id="singleSpine"></select></span></div>
+          <canvas id="scopeView" role="img" aria-label="Selected cell system"></canvas>
+          <div id="systemReadings"></div>
+          <div class="row cell-run"><button id="localEvent">Stimulate spine</button><button id="advanceSystems">Run 1 s</button></div>
+          <p id="systemHint"></p>
+          <div id="systemSliders"></div>
+          <button id="sourceInfo" class="structure-link">Sources &amp; model limits</button>
+        </section>
+        <section id="vesicles" hidden>
+          <h3>VMAT2 activity</h3>
+          <div class="group" id="loadingModes" aria-label="VMAT2 activity shortcuts">
+            <button data-vmat="0">Blocked</button>
+            <button data-vmat="1">Normal</button>
+            <button data-vmat="2">2&times; activity</button>
+          </div>
+          <div id="vmatControls"></div>
+          <button class="structure-link" data-structure="vmat"><i data-icon="dots"></i>Inspect VMAT2 in 3D <i data-icon="arrow"></i></button>
+          <div id="loadingNote"><b id="loadingState"></b><span id="loadingHelp"></span></div>
+          <div class="twin">
+            <button class="gold" data-fire="burst"><i data-icon="bolt"></i>DA burst</button>
+            <button id="forward"><i data-icon="forward"></i>Run 10 s</button>
+          </div>
+          <button class="assay" id="compare"><i data-icon="bars"></i><span>Compare with normal VMAT2<small>Same starting pools, same burst</small></span><i data-icon="arrow"></i></button>
+          <details id="otherTransport">
+            <summary>Leak &amp; replenishment</summary>
+            <div id="cycling"></div>
+            <div id="transportFlux" class="values"></div>
+          </details>
+          <details><summary>How to read the terminal</summary>
+            <p>VMAT2 moves one dopamine molecule into a vesicle in exchange for two protons. V-ATPase uses ATP to restore the proton gradient. DAT recaptures released dopamine across the outer membrane.</p>
+            <p>The two vesicles show aggregate reserve and release-ready dopamine, not individual vesicle counts. Dots and animation speed illustrate amounts and flows, not molecular trajectories. The gradient is relative, not pH. Amounts are in arbitrary units (au).</p>
+            <p>Select a labeled protein to find its control. Try blocking VMAT2, then run 10 s several times. Restore normal activity to watch refilling.</p>
+          </details>
+        </section>
+        <section id="proteins" hidden>
+          <h3>Presynaptic terminal</h3>
+          <p>Relative activity in the dopamine terminal and surrounding tissue. The selected cell receives dopamine; it does not synthesize it.</p>
+          <div id="pools" class="values"></div>
+          <button class="structure-link" data-structure="th"><i data-icon="dots"></i>Explore terminal proteins <i data-icon="arrow"></i></button>
+          <button class="structure-link" data-loop-link="redox"><i data-icon="rotate"></i>NQO1 &amp; TH feedback <i data-icon="arrow"></i></button>
+          <button id="openLoading" class="assay"><i data-icon="vesicle"></i><span>VMAT2 &amp; vesicle loading<small id="proteinLoading"></small></span><i data-icon="arrow"></i></button>
+          <div class="twin">
+            <button id="condition" title="Advance DA chemistry and feedback by 60 seconds, settle signaling and restart recording">Advance DA 60 s</button>
+            <button data-fire="burst" class="gold">DA burst</button>
+            <button data-fire="dip" class="gold">DA dip</button>
+          </div>
+          <div id="enzymes"></div>
+          <details><summary>Metabolites &amp; fluxes</summary><div id="fluxes" class="values"></div>
+            <p>Pool amounts and fluxes are relative units and units/s, not measured concentrations.</p>
+          </details>
+        </section>
+        <section id="signals" hidden>
+          <button class="structure-link" data-structure="pathway"><i data-icon="dots"></i>Explore receptors <i data-icon="arrow"></i></button>
+          <h3>Dopamine receptors</h3>
+          <p>Relative expression. The L3 simulation borrows the MSN signaling cascade as a hypothesis, not a measurement from the cortical cell.</p>
+          <div id="receptors"></div>
+          <div id="complexes"></div>
+          <div id="partners" class="values"></div>
+          <div class="twin">
+            <button data-fire="burst" class="gold">DA burst</button>
+            <button data-fire="dip" class="gold">DA dip</button>
+          </div>
+          <h3>Signal transduction</h3>
+          <div id="cascade"></div>
+          <div id="kinases"></div>
+        </section>
+        <section id="spines" hidden>
+          <button class="structure-link" data-structure="psd95"><i data-icon="dots"></i>Inspect PSD-95 in 3D <i data-icon="arrow"></i></button>
+          <h3>Dendritic spines</h3>
+          <button id="anatomicalSpines" class="structure-link">Inspect individual contacts in 3D</button>
+          <p id="spineNote">This magnification illustrates proteins, not a traced spine.</p>
+          <div id="structure"></div>
+          <div id="weights" class="values"></div>
+          <div id="scaffoldControls"></div>
+          <div id="trainingPanel">
+          <h3>Remodeling experiment</h3>
+          <p>Pair cortical input and spikes with a dopamine cue. Each block updates both spine populations. Blocks are illustrative, not days or years.</p>
+          <label class="row pick">Dopamine cue<span class="select"><select id="cue">
+            <option value="matched">Matched</option><option value="burst">Burst</option>
+            <option value="dip">Dip</option><option value="none">Unpaired</option>
+          </select></span></label>
+          <div id="training"></div>
+          <div class="twin">
+            <button data-blocks="1">Run 1 block</button><button class="primary" data-blocks="10">Run 10 blocks</button>
+          </div>
+          <output id="plasticity">Matched cue: a D1 burst or D2 dip. Try a delay of 0.7 s, then compare with 3 s.</output>
+          <details><summary>How growth and loss work</summary>
+            <p>Learning uses a separate paired trial and an identical no-cue control, not spontaneous activity. The probe uses your terminal, synaptic and receptor settings. NMDA, CaMKII, a matching receptor response and PKA gate growth.</p>
+            <p>Aging and injury are adjustable loss scenarios. Aging preferentially removes stubby contacts in this model. Severe DA depletion adds pruning in D2 cells. These rates and shape preferences are hypotheses, not human aging estimates.</p>
+          </details>
+          </div>
+        </section>
+      </div>
+    </aside>
+    <section class="panel atlas-stage" id="feedbackStage" hidden>
+      <div class="row atlas-head">
+        <div><div class="eyebrow">Dopamine neuron &middot; live model</div><h1>Cellular feedback</h1></div>
+        <div class="group">
+          <button data-fire="burst" class="gold">DA burst</button>
+          <button data-fire="dip">DA dip</button>
+          <button id="loopForward"><i data-icon="forward"></i>Run 10 s</button>
+        </div>
+      </div>
+      <div id="organelleMap">
+        <button id="nucleus" data-loop="energy"><span class="organelle-art"></span>
+          <b>Nucleus</b><span>NRF2 <output id="nrfMeter"></output></span>
+        </button>
+        <div id="communication">
+          <span>PGC-1&alpha; &middot; NRF1 &middot; TFAM</span>
+          <div class="flow forward"><i></i></div>
+          <small>Respiratory support</small>
+          <small>Energy &amp; redox stress</small>
+          <div class="flow backward"><i></i></div>
+          <span>AMPK &middot; ROS</span>
+        </div>
+        <button id="mitochondrion" data-loop="energy"><span class="organelle-art"></span>
+          <b>Mitochondrion</b><span>ATP <output id="atpMeter"></output></span>
+        </button>
+      </div>
+      <div id="loopSummary" aria-live="off"></div>
+      <div id="loopProteins">
+        <button data-structure="nqo1"><span>NQO1 <small id="nqoLabel"></small><output id="nqoMeter"></output></span></button>
+        <button data-structure="th"><span>TH <small>Ser40</small><output id="thMeter"></output></span></button>
+        <button data-structure="vmat"><span>VMAT2 <small>Loading</small><output id="vmatMeter"></output></span></button>
+      </div>
+    </section>
+    <aside id="feedbackInspector" class="panel" hidden>
+      <div class="row"><h2><i data-icon="tune"></i>Feedback controls</h2><span>Model units</span></div>
+      <nav aria-label="Feedback controls">
+        <button data-loop="redox">NQO1</button>
+        <button data-loop="thLoop">TH feedback</button>
+        <button data-loop="energy">Energy</button>
+      </nav>
+      <div class="loop-scroll">
+        <section id="redoxPanel">
+          <h3>NQO1 variant</h3>
+          <div class="group" id="variants">
+            <button data-variant="WT">Wild type</button><button data-variant="P187S">P187S</button><button data-variant="R139W">R139W</button>
+          </div>
+          <p id="variantInfo"></p>
+          <div id="redoxControls"></div>
+          <div id="spliceControl" hidden></div>
+          <button id="compareVariants" class="primary"><i data-icon="bars"></i>Compare all three &middot; 60 s</button>
+          <div class="values" id="redoxValues"></div>
+          <button class="structure-link" data-structure="nqo1">Inspect NQO1 in 3D <i data-icon="arrow"></i></button>
+          <p>These are enzyme scenarios, not predictions for carriers. The model clears reduced products separately; they do not refill dopamine stores.</p>
+        </section>
+        <section id="thLoopPanel" hidden>
+          <h3>Tyrosine hydroxylase</h3>
+          <p>A DA burst activates D2 autoreceptors. Lower terminal cAMP/PKA drive reduces Ser40 phosphorylation. Cytosolic dopamine then inhibits TH more strongly.</p>
+          <div id="thControls"></div>
+          <div class="values" id="thValues"></div>
+          <button class="structure-link" data-structure="th">Inspect dopamine-bound TH <i data-icon="arrow"></i></button>
+          <p>Set product inhibition to zero to bypass this brake. D2 can still inhibit release. Terminal PKA is distinct from postsynaptic MSN PKA.</p>
+        </section>
+        <section id="energyPanel" hidden>
+          <h3>Nuclear &amp; mitochondrial response</h3>
+          <p>Lower respiration and run 10 s. ATP falls first. AMPK then recruits PGC-1&alpha; and delayed TFAM support. ROS also drives NRF2-dependent NQO1 expression.</p>
+          <div id="energyControls"></div>
+          <div class="values" id="energyValues"></div>
+          <p>NRF1 is a respiratory factor; NRF2 here means NFE2L2, an antioxidant regulator. The soma and terminal are linked by compressed delays, not a nucleus inside the terminal.</p>
+        </section>
+      </div>
+    </aside>
+    <section class="panel atlas-stage" id="tissueStage" hidden>
+      <div class="row atlas-head">
+        <div><div class="eyebrow">Human microscopy</div><h1 id="slideTitle"></h1></div>
+        <div class="group diseases">
+          <button data-disease="pd">Parkinson's</button>
+          <button data-disease="mtle">Epilepsy</button>
+        </div>
+      </div>
+      <div id="specimens"></div>
+      <div class="row slide-tools">
+        <span id="slideScale"></span>
+        <div class="group">
+          <button id="slideOut" aria-label="Zoom out"><i data-icon="minus"></i></button>
+          <button id="slideFit" title="Reset magnification and pan">100%</button>
+          <button id="slideIn" aria-label="Zoom in"><i data-icon="plus"></i></button>
+        </div>
+      </div>
+      <div id="slideCaption">
+        <h2 id="slideHeading"></h2>
+        <p id="slideNote"></p>
+        <div id="attribution"></div>
+      </div>
+    </section>
+    <aside class="panel atlas-sidebar" id="slides" hidden>
+      <div class="row"><h2><i data-icon="scope"></i>Specimens</h2><span id="slideCount"></span></div>
+      <div id="slidePicker"></div>
+      <div id="channelPanel"><h3>Stain / channel</h3><div id="channels"></div></div>
+      <button id="paper"><i data-icon="expand"></i>Original figure</button>
+      <button id="related" class="primary"></button>
+      <p id="regionNote"></p>
+    </aside>
+    <section class="panel atlas-stage" id="proteinStage" hidden>
+      <div class="row atlas-head">
+        <div><div class="eyebrow">Interactive cutaway</div><h1>Protein locations</h1></div>
+        <div class="group" id="regionButtons">
+          <button data-region="terminal">DA terminal</button>
+          <button data-region="msn">MSN</button>
+        </div>
+      </div>
+      <div id="proteinMap" aria-label="Select a protein in the neuron">
+        <canvas id="compartment" aria-hidden="true"></canvas>
+        <canvas id="particles" width="1200" height="800" aria-hidden="true"></canvas>
+        <div id="sites"></div>
+      </div>
+      <div class="map-help"><i data-icon="lens"></i>Select a protein to inspect it. Positions, sizes and copy numbers are illustrative.</div>
+      <div id="atlasReadings"></div>
+    </section>
+    <aside class="panel atlas-sidebar" id="proteinInspector" hidden>
+      <div class="row">
+        <h2>Structure</h2>
+        <span class="select"><select id="proteinChoice" aria-label="Protein structure"></select></span>
+      </div>
+      <div id="modelViewer">
+        <canvas id="foldView" tabindex="0" role="img" aria-label="Rotatable protein structure. Drag or use the arrow keys to rotate."></canvas>
+        <button id="spin" aria-label="Auto rotate structure" aria-pressed="false" title="Toggle rotation"><i data-icon="rotate"></i></button>
+        <button id="ligand" aria-pressed="false" hidden>Bound dopamine</button>
+        <div id="molecularScale">1 nm</div>
+        <div class="group">
+          <button id="smaller" aria-label="Zoom protein out"><i data-icon="minus"></i></button>
+          <button id="orient" aria-label="Reset structure view" title="Fit"><i data-icon="reset"></i></button>
+          <button id="larger" aria-label="Zoom protein in"><i data-icon="plus"></i></button>
+        </div>
+        <span>Drag to rotate</span>
+      </div>
+      <div class="row" id="structureSource"></div>
+      <div id="structureParts" class="group" hidden></div>
+      <h2 id="proteinName"></h2>
+      <p id="proteinRole"></p>
+      <div id="proteinControl">
+        <label class="slider"><span class="row"><span id="activityName"></span><output id="activityValue"></output></span>
+          <input type="range" step="0.05" min="0" max="2" id="activity">
+        </label>
+        <div class="values" id="proteinEffect"></div>
+        <div class="twin"><button id="testProtein"></button><button id="toControls">Neuron controls</button></div>
+      </div>
+      <button id="proteinTissue" hidden><i data-icon="scope"></i>View human tissue</button>
+      <button id="toFeedback" hidden><i data-icon="rotate"></i>Explore feedback</button>
+      <details>
+        <summary>What the structure shows</summary>
+        <p id="structureNote"></p>
+        <p>Experimental PDB coordinates. Colored tubes connect modeled alpha carbons; gaps are not filled. Colors follow the trace, not activity. NQO1 variant selection and sliders change the live model. Ligand and site markers show deposited positions through the backbone, not live binding. Gold dots in the terminal sample simulated pools.</p>
+      </details>
+    </aside>
+  </main>
+  <dialog id="perfPanel" aria-labelledby="perfTitle">
+    <div class="row modal-head">
+      <h2 id="perfTitle">Performance &amp; acceleration</h2>
+      <button class="square" id="closePerf" aria-label="Close performance panel"><i data-icon="x"></i></button>
+    </div>
+    <article>
+      <div class="perf-vitals">
+        <div>Simulation<b id="perfSpeed">--</b><small id="perfTarget"></small></div>
+        <div>Rendering<b id="perfFPS">--</b><small>frames / second</small></div>
+        <div>GPU workload<b id="perfWork">Idle</b><small id="perfKernel">No dispatch yet</small></div>
+        <div>Max error<b id="perfError">--</b><small id="perfCheck">vs CPU reference</small></div>
+      </div>
+      <div class="row perf-heading"><h3>Compute mode</h3><button id="perfRetry">Retest hardware</button></div>
+      <div class="group" id="perfModes" aria-label="Compute mode">
+        <button data-compute="auto" aria-pressed="true">Auto</button>
+        <button data-compute="gpu">WebGPU</button>
+        <button data-compute="workers">Multicore CPU</button>
+        <button data-compute="cpu">CPU reference</button>
+      </div>
+      <p id="perfRoutes"></p>
+      <table aria-label="Verified execution times in milliseconds" id="perfTable">
+        <thead><tr><th>Backend</th><th>Spine step</th><th>Full sweep</th><th>Max error</th></tr></thead>
+        <tbody id="perfRows"></tbody>
+      </table>
+      <p id="perfStatus" role="status"></p>
+      <div class="row perf-heading"><h3>Spine response sweep</h3><button class="primary" id="perfRun">Run 1,089 trials</button></div>
+      <p id="perfSource"></p>
+      <div id="perfOutput" hidden>
+        <div class="perf-chart">
+          <span>Insertion</span>
+          <canvas id="perfHeat" width="330" height="330" tabindex="0" role="img" aria-label="Anchored AMPA, insertion versus PSD-95. Click or use arrow keys to inspect"></canvas>
+          <span>PSD-95</span>
+        </div>
+        <div>
+          <div class="row"><b id="perfGain"></b><button id="perfCSV">CSV</button></div>
+          <div id="perfDetail"></div>
+          <p id="perfResult"></p>
+          <div class="perf-scale"><span id="perfLow"></span><span id="perfHigh"></span></div>
+        </div>
+      </div>
+      <details><summary>How timing and accuracy are measured</summary>
+        <p>Auto picks the lowest median of three verified runs per molecular workload, after warm-up. The spine test uses 1,000 contacts and one 10 ms update. Timings include dispatch and readback, not reference verification. GPU work is dispatched groups, not system utilization. GPU timestamps depend on the adapter.</p>
+        <p>Live circuit playback checks one rotating contact per update and checks every receptor balance. Each sweep checks all endpoints. Error is the largest absolute difference divided by max(1, absolute reference); the GPU limit is 0.00005. Workers must match exactly. These checks do not bound long-term drift.</p>
+        <p>Cable voltage, ion accounting, single steps, captures and matched circuit comparisons stay on the CPU. Run all in Paired experiments can use workers after a separate protocol check. CPU reference uses double precision; start a fresh experiment for a reproducible baseline.</p>
+      </details>
+    </article>
+  </dialog>
+  <dialog id="modal">
+    <div class="row modal-head"><h2 id="modalTitle"></h2><button class="square" id="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <article id="trialPanel" hidden>
+      <div class="row trial-tools">
+        <span class="select"><select id="trialTarget" aria-label="Experiment location"></select></span>
+        <button id="runSuite">Run all 6</button>
+        <button id="saveTrials" disabled><i data-icon="download"></i>CSV</button>
+      </div>
+      <p class="trial-info">Two fresh cells per test, with default settings, no bias current and no background synaptic input. Your live experiment stays paused and unchanged.</p>
+      <div id="trialProgress" hidden>
+        <div class="row"><span id="trialStatus" role="status"></span><button id="stopTrials">Stop</button></div>
+        <progress id="trialMeter" value="0" max="1" aria-label="Trial progress"></progress>
+      </div>
+      <div class="trial-layout">
+        <div id="trialList" aria-label="Protocols"></div>
+        <div class="trial-detail">
+          <div class="row"><h2 id="trialTitle"></h2><button id="runPair" class="primary">Run pair</button></div>
+          <p id="trialMethod"></p>
+          <div id="trialEmpty"></div>
+          <div id="trialData" hidden>
+            <div id="trialPlot">
+              <div class="row"><strong id="trialMetric"></strong><output id="trialTime"></output></div>
+              <svg id="trialGraph" role="img" viewBox="0 0 540 157"></svg>
+              <input id="trialCursor" type="range" min="0" step="1" aria-label="Inspect trial time">
+              <div class="row" id="trialLegend"><span class="cyan"></span><span class="gold"></span></div>
+            </div>
+            <table aria-label="Paired outcomes. Choose a measurement to plot.">
+              <thead><tr><th>Plot a measure</th><th class="cyan">Control</th><th id="trialChanged" class="gold"></th></tr></thead>
+              <tbody id="trialRows"></tbody>
+            </table>
+          </div>
+          <p id="trialNote"></p>
+        </div>
+      </div>
+    </article>
+    <article id="results" hidden></article>
+    <article id="guide" hidden>
+      <h3>What you are simulating</h3>
+      <p><b>Simulated anatomy.</b> This public edition generates its own neurons, spines and connections. It does not include individual specimen reconstructions or voltage recordings. Select +300 pA to stimulate the dopamine neuron, then compare Spikes and DA. These experiments are educational models, not medical predictions.</p>
+      <p><b>Paired experiments</b> compares six interventions against matched controls on the L3 reference branch or your selected 3D dendrite. Choose a measurement to plot it, drag the time cursor, or export completed pairs as CSV. These results are simulations, not recordings from the specimen.</p>
+      <p>Choose a striatal MSN or prefrontal L3 pyramidal cell. Drag to rotate, Shift-drag to pan. The simulated MSN releases GABA and the L3 neuron releases glutamate.</p>
+      <p>Protein coordinates and microscopy are experimental, not generated anatomy. See <a href="sources/evidence.md" target="_blank" rel="noopener">figure credits, licenses and structure sources</a>.</p>
+      <p>In <b>Systems</b>, stimulate one spine, release a tracer, change metabolism, or inspect glial exchange. The model balances amounts of Na, K, Cl and Ca across its represented pools. It does not conserve all molecular species or solve electrodiffusion. Glial territories, metabolic fluxes, organelles and accelerated expression are simulated, not observed. The separate <b>calibrated tree</b> keeps the original 60-compartment MSN and Planert sweep.</p>
+      <p>Click a dendrite or choose a probe. The gold ring marks the recording site. Voltage, calcium and ATP colors come from each compartment; flashes mark recent inputs. <b>Compare equal input</b> starts two runs from identical conditions. The map shows the focal run. A second copy divides its nominal input over eight branches. This differs from <b>8 branches</b>, which multiplies the total drive by eight.</p>
+      <p>In a capture, drag the time slider or click the plot. Voltage resolves 0.1 ms; chemistry and currents show 1 ms snapshots. The orange line marks stimulus onset. Exiting replay leaves the live neuron paused at the end of the 200 ms recording. The graph redraws the past when you change probes; CSV keeps the site selected during recording.</p>
+      <p><b>Inside soma</b> shows the MSN nucleus, endoplasmic reticulum and mitochondria. The Na/K pump and calcium transport use local energy. Nuclear calcium and CREB drive a simplified transcript and protein pool that changes AMPA support. These indices are illustrative, not concentrations. The separate <b>Feedback</b> workspace belongs to the dopamine-producing neuron.</p>
+      <p><b>Proteins 3D</b> shows experimental backbone coordinates in illustrative locations. Drag a structure to rotate it. Selecting an NQO1 variant changes the live model; switching PSD-95 modules and TH structures does not. <b>Human tissue</b> pauses the model and shows published microscopy. Magnification changes display size, not resolution. The two panels pan together, but are not spatially registered.</p>
+      <h3>Cellular feedback</h3>
+      <p><a href="https://doi.org/10.1111/febs.12975" target="_blank" rel="noopener">P187S</a> weakens FAD binding and stability. The <a href="https://doi.org/10.1111/febs.14051" target="_blank" rel="noopener">R139W</a> trial explores loss of full-length transcript, not an obligatory catalytic deficit. All effect sizes, pool units and the initial full-length fraction are assumptions, not patient measurements.</p>
+      <p><a href="https://doi.org/10.1038/s41467-021-27657-y" target="_blank" rel="noopener">Ser40 phosphorylation</a> relieves dopamine inhibition of TH. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7209953/" target="_blank" rel="noopener">Mitochondrial feedback</a> links ATP to vesicle acidification. The slower nuclear responses are accelerated for display. No mtDNA sequence or individual gene transcription is simulated.</p>
+      <p><a href="https://doi.org/10.1073/pnas.1517045112" target="_blank" rel="noopener">PSD-95</a> represents one of several anchoring proteins. The model changes AMPA retention and learning-related growth, not baseline NMDA conductance. Three rat modules are shown separately.</p>
+      <h3>Try four experiments</h3>
+      <ol>
+        <li>Open <b>VMAT2 lab</b>, select <b>Blocked</b>, then <b>Compare with normal VMAT2</b>. Both trials start from the same pools. Use <b>Run 10 s</b> to watch live depletion, then select <b>Normal</b> to recover.</li>
+        <li>Choose <b>At rest</b> and run the current clamp. Compare isolated inputs at rest and &minus;56 mV. The voltage trace shows a composite response when background drive is on.</li>
+        <li>Choose <b>D2</b>, open <b>Signals</b>, and raise A2A&ndash;D2&ndash;mGlu5 coupling. Compare Gi/o and cAMP with and without cortical drive. Reduce DAT under <b>Proteins</b> and advance the terminal by 60 s.</li>
+        <li>In <b>Spines</b>, run ten matched blocks. Try unpaired trials with aging or injury turned up. More contacts amplify excitatory input but also add membrane load.</li>
+      </ol>
+      <p>Pathway and preset changes start a fresh experiment. Reset restores the simulated D1 MSN. When paused, a stimulus advances a short recording; protein and signaling changes need simulated time to take effect. Export includes the last 10 s available and the current settings. Space pauses or resumes. Zoom centers the selected section.</p>
+      <h3>Calibration and limits</h3>
+      <p>Voltage-dependent Na and K conductances generate spikes without a preset waveform. The clamp tests independent 2 s trials with fixed receptor modulation. Firing rate counts upward somatic crossings of &minus;5 mV in the last second. These are reduced conductance models, not measured channel kinetics or reconstructed morphology. See <a href="https://doi.org/10.3389/fncir.2018.00003" target="_blank" rel="noopener">Lindroos et al.</a> and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3235762/" target="_blank" rel="noopener">Plotkin et al.</a> for the motivation for spatial integration.</p>
+      <p><a href="https://doi.org/10.1371/journal.pone.0057054" target="_blank" rel="noopener">Planert et al. (2013), Tables 3&ndash;4</a>: mouse slice means at control and 60 &micro;M bath DA set the endpoints. The D2 step change did not reach p &lt; 0.05. The 25 nM tonic reference, occupancy constants and interpolation are assumptions, not a measured dose response. Another preparation reported medians of 270 and 130 pA (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3235748/" target="_blank" rel="noopener">Gertler et al., 2008</a>).</p>
+      <p><a href="https://doi.org/10.1371/journal.pbio.3002483" target="_blank" rel="noopener">State-dependent GABA</a> motivates a &minus;60 mV GABA-A reversal. Synaptic events are grouped inputs, not single vesicles.</p>
+      <h3>Mechanisms and evidence</h3>
+      <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3727660/" target="_blank" rel="noopener">VMAT2 / SLC18A2</a> uses a gradient maintained by V-ATPase to exchange two vesicular protons for one cytosolic monoamine. <a href="https://www.jneurosci.org/content/20/19/7297" target="_blank" rel="noopener">Transporter expression affects release</a>. The finite pools, proton buffering and transfer rates here are illustrative, not experimentally fitted. A burst adds 28 Hz for 280 ms.</p>
+      <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2755466/" target="_blank" rel="noopener">Terminal chemistry</a> uses a reduced synthesis, packaging, release, DAT recycling and metabolism model. Pools share a reference volume. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4280963/" target="_blank" rel="noopener">Receptor signaling</a> uses relative activities, not measured molecule counts. G-protein coupling is distinct from receptor oligomerization.</p>
+      <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3925975/" target="_blank" rel="noopener">A2A&ndash;D2&ndash;mGlu5 association</a> and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9463353/" target="_blank" rel="noopener">functional interaction</a> motivate an optional Gi/o reduction. The proposed <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4492915/" target="_blank" rel="noopener">D1&ndash;D2 / Gq route is disputed</a>. Neither switch measures physical complexes.</p>
+      <p>Timing comes from <a href="https://doi.org/10.1126/science.1255514" target="_blank" rel="noopener">D1 spine enlargement</a> and <a href="https://doi.org/10.1038/s41586-020-2115-1" target="_blank" rel="noopener">D2 dopamine dips</a> in mouse accumbens studies, not the calibration cells. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3654095/" target="_blank" rel="noopener">Aging</a> and <a href="https://doi.org/10.1038/nn1632" target="_blank" rel="noopener">D2 pruning after dopamine loss</a> motivate scenarios, not universal shrinkage. Enlarging a spine is not the same as adding one.</p>
+      <p>This is a reduced educational model, not a validated prediction of human neurons, disease, learning or treatment.</p>
+    </article>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+.specimen { margin: 12px 0 0; color: #abbed3; font-size: 13px }
+.specimen select { min-height: 31px; color: #8de5e5; font-size: 13px; width: 100% }
+.specimen .select { width: 73% }
+#l3Label { margin-top: 12px; color: #ffcb8c; font-size: 13px }
+.pathways { margin-top: 9px }
+#experiment nav { gap: 2px }
+#experiment nav button { font-size: clamp(11px, .89vw, 13px); padding-inline: 1px }
+#inspectSite, #anatomicalSpines, #sourceInfo { min-height: 30px; font-size: 12px; width: 100%; margin: 0 0 10px; color: var(--cyan) }
+#scopeView {
+  position: static; height: auto; aspect-ratio: 320/111; margin: 8px auto 0; border: 1px solid #294257;
+  border-radius: 9px; background: radial-gradient(ellipse at 30% 0, #142b42, #09121e)
+}
+.system-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px }
+.system-grid button { font-size: 12px; padding: 0 3px }
+.system-grid button[aria-pressed=true] { color: var(--cyan); background: #123139; border-color: #235057 }
+#systemSummary { margin: 15px 0 10px; color: #c6ddf5; font: 12px var(--mono) }
+#sitePicker, #systemHint, #spineNote { font-size: 12px; color: #afc2d5 }
+#sitePicker select, #sectionSite { min-height: 29px; font-size: 12px; color: var(--gold) }
+#systemReadings { font-size: 12px; line-height: 1.85; padding: 9px 4px; color: #bfd2e7 }
+#systemReadings b { color: var(--cyan); font: 12px var(--mono) }
+#systemSliders { margin: 18px 0 }
+#systemHint { border-left: 2px solid #45607c; padding-left: 11px; line-height: 1.5 }
+#localEvent { color: var(--gold) }
+#localEvent:disabled { opacity: .45; cursor: default }
+#cellPlots button { padding-inline: 8px }
+#batchProgress { width: 100%; accent-color: var(--cyan) }
+#systems .cell-run button { min-height: 35px }
+#results [data-current] { font-size: 12px; min-height: 27px; padding: 3px 10px }
+@container (max-width: 620px) {
+  #orient { display: none }
+}
+@media (max-width: 690px) {
+  #cellPlots { order: 3; width: 100% }
+  #cellPlots button { flex: 1; padding-inline: 1px; font-size: 11px; min-height: 26px }
+  #experiment nav button { flex: 0 1 auto }
+}
+@media (max-width: 380px) {
+  #experiment nav button { font-size: 10.5px }
+  .system-grid button { font-size: 11px }
+}

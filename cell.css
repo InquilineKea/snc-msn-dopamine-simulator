@@ -1,0 +1,93 @@
+#scene { container-type: inline-size }
+#scene.spatial .legend, #scene:not(.spatial) :is(#layers, #scaleBar) { display: none }
+#scene.spatial .scene-title { top: 16px }
+#scene.spatial .views { top: 16px }
+#layers, #scaleBar, #replay { position: absolute; z-index: 1 }
+#layers { bottom: 12px; left: var(--pad); background: #091523df }
+#layers button { min-height: 27px; padding-inline: 10px }
+#layers button[aria-pressed=true] { color: var(--cyan) }
+#scaleBar { bottom: 21px; left: calc(var(--pad) + 216px); display: flex; gap: 7px; align-items: center; font: 11px var(--mono); color: #c8d6e7 }
+#scaleBar i { width: clamp(52px, 10cqw, 132px); height: 6px; border-radius: 3px }
+#replay {
+  display: flex; align-items: center; gap: 9px; background: #0a1423ed; border: 1px solid #38495b;
+  bottom: 10px; left: var(--pad); right: var(--pad); padding: 4px; border-radius: 10px
+}
+#replay button { min-height: 28px; font-size: 12px; padding-inline: 9px; color: var(--cyan) }
+#replay output { font: 12px var(--mono); color: var(--gold); min-width: 58px; text-align: center }
+#scrub { margin: 0; flex: 1; min-width: 0; --color: var(--gold) }
+#scene.review :is(.zoom, #scaleBar) { display: none }
+#scene.review #layers { bottom: 12px }
+#scene.review #replay { left: calc(var(--pad) + 214px) }
+.probe-head { margin: 15px 0 11px }
+.probe-head label { font-weight: 600; display: inline-flex; align-items: center; gap: 7px; color: var(--gold) }
+#probeSite { min-height: 30px; font-size: 12px; color: #ffcd91 }
+#siteReadings {
+  display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #2a3b52; border-radius: 8px;
+  background: linear-gradient(to right, #1b2634, #0b1625); text-align: center; padding: 11px 0
+}
+#siteReadings div { color: #b4c5d6; font-size: 11px }
+#siteReadings div + div { border-left: 1px solid var(--line) }
+#siteReadings b { display: block; margin-top: 3px; color: var(--text); font: 600 16px var(--mono) }
+#probeV { color: var(--gold) !important }
+#probeOut { color: #d1b5ff !important }
+#inputs .stim button { font-size: 12px; padding-inline: 4px; flex: 1 }
+#inputs .stim button:first-child { flex: 1.35 }
+#inputs button:disabled { opacity: .38; cursor: default }
+#probeHelp, #captureInfo { font-size: 12px; color: #adbed2; margin-block: 9px 12px }
+#capture { margin-block: 15px 10px; padding: 12px; border-radius: 10px; border: 1px solid #34485d; background: #0b1522 }
+#capture h3 { margin: 0; color: #cfdae8; letter-spacing: 1px }
+#capture .row { font: 11px var(--mono); color: var(--muted); margin-bottom: 9px }
+#capture .twin { margin: 0 }
+#capture .twin button { flex: 1; padding-inline: 4px }
+#captureInfo { margin-bottom: 0; line-height: 1.42 }
+#captureResult { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); color: #cfddee; font-size: 12px; line-height: 1.6 }
+#captureResult b { color: var(--cyan) }
+.cell-run { margin: 8px 0 13px }
+.cell-run button { flex: 1; min-height: 31px; font-size: 12px; color: #a5dbef }
+#organelleReadout, #currents { margin: 8px 0; background: #0b1420; padding: 8px 12px; font-size: 12px; line-height: 1.95; color: #c5d5ea; border-radius: 8px }
+#organelleReadout b, #currents b { font: 12px var(--mono); color: var(--cyan) }
+#compareSites { width: 100%; margin-top: 9px; min-height: 29px; color: #81e1e0; font-size: 12px }
+#scaleBar { background: #0a1423de; border-radius: 4px; padding: 2px 5px }
+.cell-view:has(.spatial) #metrics { padding-block: 11px }
+@container (max-width: 725px) {
+  #inside span, #detail span { display: none }
+  #inside, #detail { width: 32px; padding: 0 }
+  #scaleBar { left: calc(var(--pad) + 197px) }
+  #layers button { padding-inline: 6px }
+  #scene.review #replay { left: calc(var(--pad) + 188px) }
+}
+@container (max-width: 560px) {
+  #scene.spatial .views { gap: 4px; right: 10px; top: 10px }
+  #scene.spatial .scene-title { left: 12px; top: 11px }
+  #scene.spatial .scene-title h1 { font-size: 15px }
+  #scene.spatial .scene-title div { font-size: 10px; margin-top: 4px }
+  #scene.spatial #terminalButton span { display: none }
+  #scene.spatial #terminalButton i { display: inline-flex }
+  #scene.spatial #terminalButton { padding: 0; width: 32px }
+  #scaleBar { left: 12px; bottom: 42px; font-size: 10px; gap: 4px }
+  #scaleBar i { width: 63px }
+  #layers { left: 10px; bottom: 7px; padding: 2px }
+  #layers button { padding-inline: 5px; font-size: 11px; min-height: 24px }
+  #scene.spatial .zoom { bottom: 7px; right: 10px }
+  #scene.spatial #fit { display: none }
+  #replay { left: 7px; right: 7px; bottom: 8px; gap: 5px }
+  #scene.review #replay { left: 7px }
+  #scene.review #layers { bottom: 49px; left: 8px }
+  #scene.review #layers button { min-height: 20px }
+}
+@container (max-width: 357px) {
+  #scene.spatial #expand, #scene.spatial #cellSubtitle .separator, #regionLabel { display: none }
+  #scene.spatial .scene-title h1 { font-size: 14px }
+}
+@media (max-width: 980px) {
+  main:has(#scene.spatial)[data-mode="cell"] { grid-template-rows: auto auto auto }
+  .cell-view:not(.full):has(.spatial) { height: clamp(455px, 73vw, 630px) }
+}
+@media (max-width: 520px) {
+  #metrics > :nth-child(4) small::after { content: "ATP (%)" }
+  #inputs .stim button i { display: none }
+  #siteReadings b { font-size: 14px }
+  #siteReadings div { font-size: 10px }
+  #inputs .stim button { font-size: 11px }
+  #probeSite { max-width: 165px }
+}

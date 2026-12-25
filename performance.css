@@ -1,0 +1,63 @@
+#performanceButton { color: var(--cyan) }
+#perfPanel { width: min(720px, 95vw) }
+#perfPanel article { padding-top: 18px }
+#perfPanel p { font-size: 12px; margin: 10px 0; overflow-wrap: anywhere }
+#perfPanel button:disabled { opacity: .55; cursor: default }
+.perf-vitals {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  border: 1px solid #274152; border-radius: 9px; overflow: hidden; background: #274152
+}
+.perf-vitals > div {
+  background: linear-gradient(150deg, #142b38, #0c1622);
+  min-width: 0; font-size: 12px; color: #b4cadd; padding: 12px
+}
+.perf-vitals b, #perfGain { font: 19px var(--mono); color: var(--cyan); display: block; margin: 6px 0 }
+.perf-vitals small { font-size: 11px; color: var(--muted) }
+.perf-heading { margin: 15px 0 10px }
+.perf-heading h3 { margin: 0 }
+.perf-heading button, #perfCSV { font-size: 12px; min-height: 30px; padding-inline: 10px }
+#perfModes { display: grid; grid-template-columns: repeat(4, 1fr) }
+#perfModes button { padding: 0 4px }
+#perfModes button[aria-pressed=true] { background: #16343d; color: var(--cyan); border-color: #32636c }
+#perfTable { font-size: 12px }
+#perfTable td:not(:first-child) { font-family: var(--mono) }
+#perfTable th, #perfTable td { padding: 6px 4px }
+#perfPanel #perfStatus { color: var(--muted) }
+#perfOutput { display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 24px; margin: 14px 0 }
+.perf-chart { display: grid; grid-template-columns: 16px 1fr; text-align: center; gap: 5px; color: var(--muted); font-size: 11px }
+.perf-chart span:first-child { writing-mode: vertical-lr; transform: rotate(180deg) }
+.perf-chart span:last-child { grid-column: 2 }
+#perfHeat { position: static; height: auto; cursor: crosshair; border-radius: 4px; aspect-ratio: 1 }
+#perfHeat:focus-visible { outline: 2px solid var(--gold) }
+#perfDetail { color: var(--gold); font: 12px var(--mono); margin-top: 6px }
+.perf-scale {
+  display: flex; justify-content: space-between; font: 12px var(--mono);
+  background: linear-gradient(90deg, #0b2233, #36baab, #89e6bf) no-repeat top / 100% 5px; padding-top: 10px
+}
+@media (max-width: 1580px) {
+  .tools button span { display: none }
+}
+@media (min-width: 921px) and (max-width: 1260px) {
+  header { gap: 5px }
+  .workspaces button { padding-inline: 6px; font-size: 12px }
+  .workspaces i { display: none }
+  .tools button { padding-inline: 6px }
+  #timer { padding-inline: 7px }
+}
+@media (min-width: 921px) and (max-width: 980px) {
+  header:has(.project-name) .transport { margin-left: 0; gap: 5px }
+  header:has(.project-name) #timer { font-size: 12px; border: 0; padding: 0 }
+  header:has(.project-name) #play { min-width: 80px }
+}
+@media (max-width: 630px) {
+  #perfPanel article { padding: 12px }
+  #perfPanel .modal-head { padding: 10px 12px }
+  #perfTitle { font-size: 14px }
+  .perf-vitals, #perfModes { grid-template-columns: repeat(2, 1fr) }
+  .perf-vitals > div { padding: 8px }
+  .perf-vitals b { margin: 2px 0; font-size: 17px }
+  #perfTable { font-size: 10px }
+  #perfTable th, #perfTable td { padding: 5px 2px }
+  #perfOutput { grid-template-columns: 1fr; gap: 8px }
+  .perf-chart { width: 210px; margin: auto }
+}

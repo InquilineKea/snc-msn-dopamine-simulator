@@ -1,0 +1,91 @@
+#openCircuit {
+  width: 100%; min-height: 33px; margin-top: 10px; padding: 0 10px;
+  color: #ffc782; background: linear-gradient(110deg, #39291f, #19232e); border-color: #805637
+}
+#openCircuit span { margin-left: auto; color: #f3cda2; font: 11px var(--mono) }
+#openCircuit:hover, #openCircuit[aria-pressed=true] { border-color: var(--gold); background: #402f22 }
+#scene.coupled > :not(#projection) { display: none }
+#projection {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse at 22% 38%, #ea8d3012, transparent 42%),
+    radial-gradient(ellipse at 78% 38%, #41ebe913, transparent 42%),
+    radial-gradient(#7397ba22 .85px, transparent 1px) 0 0 / 18px 18px, #080f19
+}
+.projection-head { margin: 12px var(--pad) 9px }
+.projection-head h1 { font-size: 19px }
+#rotateReset { min-height: 27px; font-size: 11px; padding: 0 8px; color: #cbdbea }
+.projection-labels, .projection-key {
+  display: grid; grid-template-columns: 1fr auto 1fr; margin: 0 var(--pad);
+  font-size: 14px; font-weight: 650; align-items: center
+}
+.projection-labels > :last-child, .projection-key > :last-child { text-align: right }
+.projection-labels span { font: 13px var(--mono); margin-left: 6px; color: #f0f4fc }
+#projectionDA { font: 13px var(--mono); padding: 0 13px; border-color: #7e552c; color: #ffcb82; min-height: 28px; background: #37261c }
+.projection-map { position: relative; flex: 1 }
+#circuitMap { cursor: crosshair; touch-action: none }
+#circuitMap:active { cursor: grabbing }
+.projection-key { color: #acbbce; font: 12px var(--mono); margin-bottom: 10px; gap: 4px }
+#projectionLine { font: 11px "Segoe UI", sans-serif; color: #ffc58c }
+#molecularStrip {
+  display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line);
+  padding: 0 var(--pad); background: linear-gradient(100deg,#102331,#0f1826);
+  color: #b8cadc; font: 12px var(--mono)
+}
+#headLens { width: 96px; height: 84px; position: static }
+.spine-size { display: grid; gap: 5px; min-width: 115px }
+.spine-size b { font-size: 13px; color: var(--cyan) }
+#poolBars { flex: 1; display: grid; gap: 5px }
+#poolBars > div { display: grid; grid-template-columns: 64px 1fr 32px; gap: 6px; align-items: center }
+#poolBars output { color: var(--pool); text-align: right }
+#poolBars i, #poolBars b { display: block; height: 5px; background: #2b3c50; border-radius: 3px }
+#poolBars b { background: var(--pool) }
+#actinBar { color: #89efbf; text-align: center; padding: 12px 8px; border-radius: 8px; border: 1px solid #2d5551;
+  background: linear-gradient(to right,#184137 var(--poly),#0e1924 var(--poly)) }
+#circuit h3 { margin: 0 }
+.circuit-heading, .circuit-target { margin: 14px 0 10px }
+#circuit .stim button, #circuit .twin button { min-height: 35px; font-size: 12px; padding: 0 6px }
+#circuit .twin > *, .circuit-target .select { flex: 1; min-width: 0 }
+.circuit-target select { width: 100%; font-size: 12px; color: var(--cyan); text-overflow: ellipsis }
+#circuit p, #pairOutcome { font-size: 12px; color: #b6c9dc; line-height: 1.5 }
+#projectionCount { font-family: var(--mono); margin: 9px 0 }
+#linkSwitch { min-height: 26px; padding: 0 9px; color: #ffbd85; font-size: 12px }
+#linkSwitch[aria-pressed=true] { border-color: #33735d; color: var(--green); background: #102f2d }
+#linkSwitch::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+#circuit button:disabled { opacity: .45 }
+#pairOutcome { padding: 10px; background: #0c1723; border: 1px solid #2b4156; border-radius: 8px; margin-bottom: 12px }
+#pairOutcome strong { color: var(--cyan) }
+#pairOutcome table { width: 100%; margin-top: 5px; border-collapse: collapse }
+#pairOutcome td, #pairOutcome th { padding: 3px; text-align: right; font: 12px var(--mono) }
+#pairOutcome th { text-align: left }
+#pairOutcome td:last-child { color: var(--gold) }
+#circuitPlots { margin-left: auto }
+#circuitPlots button { padding-inline: 7px }
+@media (max-width: 1130px) {
+  #circuitPlots button { padding-inline: 4px; font-size: 11px }
+}
+@media (max-width: 690px) {
+  #circuitPlots { order: 3; width: 100%; gap: 0 }
+  #circuitPlots button { flex: 1; font-size: clamp(9px, 2.7vw, 11px); padding-inline: 1px; min-height: 25px }
+  #circuit .stim button { font-size: 11px }
+}
+@container (max-width: 680px) {
+  #molecularStrip { gap: 9px; padding-inline: 8px; font-size: 11px }
+  #headLens { width: 78px; height: 68px }
+  #actinBar { padding: 8px 4px }
+  .projection-key { font-size: 11px }
+}
+@container (max-width: 540px) {
+  .projection-head { margin: 9px 10px 6px }
+  .projection-head h1 { font-size: 15px }
+  .projection-labels, .projection-key { margin-inline: 9px; font-size: 11px }
+  .projection-labels span { display: block; margin: 2px 0 0; font-size: 10px }
+  #projectionDA { padding: 0 6px; font-size: 11px }
+  .projection-key { font-size: 10px; margin-bottom: 5px }
+  #projectionLine { font-size: 10px; text-align: center }
+  #molecularStrip { gap: 5px; font-size: 10px; position: relative; min-height: 76px; padding-inline: 5px }
+  .spine-size { min-width: 88px; gap: 2px; padding-bottom: 14px }
+  .spine-size b { font-size: 11px }
+  #headLens { width: 56px; height: 50px }
+  #actinBar { position: absolute; left: 66px; bottom: 7px; padding: 0 6px }
+  #poolBars > div { grid-template-columns: 46px 1fr 23px; gap: 3px }
+}
