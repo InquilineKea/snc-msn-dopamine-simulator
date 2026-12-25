@@ -108,7 +108,7 @@ const CircuitPanel = (() => {
       picker.replaceChildren(...Array.from($("singleSpine").options, option => new Option(option.text, option.value)));
     }
     picker.value = map.contact;
-    picker.disabled = $("testContact").disabled = $("pairCue").disabled = !contact()?.alive;
+    picker.disabled = $("testContact").disabled = $("pairCue").disabled = $("openPulse").disabled = !contact()?.alive;
   }
 
   function sample(cell, x, s, p) {

@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="reconstruction.css">
   <link rel="stylesheet" href="trials.css">
   <link rel="stylesheet" href="circuit.css">
+  <link rel="stylesheet" href="pulse.css">
   <link rel="stylesheet" href="performance.css">
   <script defer src="public-cells.js"></script>
   <script defer src="channels.js"></script>
@@ -25,6 +26,10 @@
   <script defer src="systems.js"></script>
   <script defer src="cable.js"></script>
   <script defer src="model.js"></script>
+  <script defer src="sources/pathway-data.js"></script>
+  <script defer src="release-field.js"></script>
+  <script defer src="dopamine-pathway.js"></script>
+  <script defer src="pulse-trace.js"></script>
   <script defer src="cell-map.js"></script>
   <script defer src="reconstruction.js"></script>
   <script defer src="neuron.js"></script>
@@ -43,6 +48,7 @@
   <script defer src="performance-panel.js"></script>
   <script defer src="trial-panel.js"></script>
   <script defer src="circuit-panel.js"></script>
+  <script defer src="pulse-panel.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -255,6 +261,7 @@
             <button id="testContact">Glutamate</button>
             <button id="pairCue" class="primary">Pair + compare</button>
           </div>
+          <button id="openPulse" aria-haspopup="dialog"><i data-icon="pulse"></i>Trace dopamine<span>Quantal &middot; 3D</span><i data-icon="arrow"></i></button>
           <p id="cueDescription"></p>
           <div id="pairOutcome" hidden aria-live="polite"></div>
           <details><summary>SNc neuron &amp; axon</summary>
@@ -576,6 +583,110 @@
       </details>
     </aside>
   </main>
+  <dialog id="pulsePanel" aria-labelledby="pulseTitle">
+    <div class="row modal-head">
+      <div><h2 id="pulseTitle">Trace dopamine</h2><small id="pulseTarget"></small></div>
+      <button id="closePulse" class="square" aria-label="Close dopamine experiment"><i data-icon="x"></i></button>
+    </div>
+    <article>
+      <div id="pulseSetup">
+        <div class="row pulse-actions">
+          <button class="primary" id="runPulse">Run four arms</button>
+          <button id="savePulse" disabled>CSV</button>
+        </div>
+        <progress id="pulseProgress" hidden max="1" value="0"></progress>
+        <p id="pulseStatus" role="status"></p>
+        <fieldset id="pulseFields">
+          <label>Release model<select id="pulseMode">
+            <option value="spatial">Quantal &middot; 3D diffusion</option>
+            <option value="quantal">Quantal &middot; well mixed</option>
+            <option value="mean">Continuous fusion drive</option>
+          </select></label>
+          <details id="quantalOptions" open>
+            <summary>Vesicles &amp; extracellular space</summary>
+            <div class="pulse-pair">
+              <label>Sites<select id="pulseSites"><option>1</option><option>16</option><option selected>76</option></select></label>
+              <label>Fusion seed<input type="number" id="pulseSeed" min="0" max="4294967295" value="42"></label>
+            </div>
+            <label>Full vesicle<select id="pulseQuantum"><option value="3000">3,000 molecules</option><option value="9800">9,800 molecules</option></select></label>
+            <label>Base probability <output id="probLabel"></output><input type="range" id="pulseProb" min="0" max="100" step="1" value="6"></label>
+            <div id="spatialOptions">
+              <label>Probe from center <output id="distanceLabel"></output><input type="range" id="pulseDistance" min="0" max="4" step="1" value="1"></label>
+              <label>Tortuosity <output id="tortLabel"></output><input type="range" id="pulseTort" min="1" max="3" step="0.01" value="1.54"></label>
+              <button type="button" id="singleSource">Compare 0 vs 4 &micro;m</button>
+            </div>
+          </details>
+          <label>Terminal kinetics<select id="pulseProfile">
+            <option value="best">Best / Lean rates</option>
+            <option value="striatal" selected>Striatal transport / Lab</option>
+          </select></label>
+          <label>SNc current<select id="pulseCue">
+            <option value="burst">Burst (+300 pA)</option>
+            <option value="dip">Pause (&minus;180 pA)</option>
+          </select></label>
+          <label>Cue onset <output id="delayLabel"></output><input type="range" id="pulseDelay" min="-500" max="3000" step="50" value="400"></label>
+          <label>Terminal pre-run<select id="pulseCondition">
+            <option value="0">None</option><option value="60" selected>60 s at 4 Hz</option><option value="300">300 s at 4 Hz</option>
+          </select></label>
+          <label>Spine geometry<select id="pulseDataset"><option value="native">Selected contact</option>
+            <option value="h01">H01 &middot; human cortex</option>
+          </select></label>
+          <label id="pulseRowLabel" hidden>Sample number <output id="pulseRowValue"></output><input type="range" id="pulseRow" min="1" value="226" max="451"></label>
+          <p id="pulseGeometry"></p>
+          <details>
+            <summary>Enzymes &amp; oxidative damage</summary>
+            <label>Quinone competition<select id="pulseCompetition">
+              <option value="lab">Lab &middot; illustrative</option>
+              <option value="qc">Detox QC &middot; pH dependent</option>
+            </select></label>
+            <div id="pulseTuning"></div>
+            <label>Damage &rarr; ATP<select id="pulseFeedback"><option value="1">Hypothesis on</option><option value="0">Off (track only)</option></select></label>
+          </details>
+        </fieldset>
+      </div>
+      <div id="pulseReadout">
+        <div id="pulseRoute" aria-label="Paired arm signal path"></div>
+        <div class="row pulse-chart-head">
+          <select id="pulseMetric" aria-label="Quantity to plot"></select>
+          <span id="pulseLegend"></span>
+        </div>
+        <div id="pulseVisual">
+          <div id="fieldBox">
+            <canvas id="fieldMap" width="360" height="360" role="img" aria-label="Extracellular dopamine concentration through the center of a simulated 9 micrometer cube"></canvas>
+            <div class="field-scale">0 <span></span> 3,000+ nM</div>
+          </div>
+          <div class="pulse-chart"><canvas id="pulseGraph" role="img" aria-label="Time course across experiment arms"></canvas></div>
+        </div>
+        <p id="fieldCaption"></p>
+        <div id="pulseEvents" hidden>
+          <label>Paired arrivals<select id="pulseEvent"></select></label>
+          <button id="peakPulse">Local peak</button>
+        </div>
+        <label id="pulseScrubLabel" hidden>Inspect paired arm <output id="pulseTime"></output>
+          <input id="pulseScrub" aria-label="Time sample" type="range" min="0" max="1" value="0"></label>
+        <div id="pulseIntro">
+          <h3>How does a burst change the next response?</h3>
+          <p>Compare rest, five glutamate inputs at 50 Hz, an SNc current step, and both together. Cue onset is relative to the first input. Negative means the cue comes first.</p>
+          <p>Follow a label applied to new L-DOPA from trial onset. Most released dopamine may already be in vesicles. The label follows the model pools, not individual molecules.</p>
+          <p>Each arm gets the same test pulse at this contact. A copy without that pulse isolates its voltage effect. The live circuit stays paused and unchanged.</p>
+        </div>
+        <div id="pulseResults" hidden>
+          <div id="pulseNumbers"></div>
+          <p id="pulseFinding"></p><p id="pulseBalance"></p>
+        </div>
+        <details id="pulseEvidence">
+          <summary>Rate sources, Lean checks &amp; limits</summary>
+          <p id="pulseRates"></p>
+          <p id="releaseRules"></p>
+          <p>The archived Lean build covers individual mathematical statements, not this JavaScript simulation. The twelve-pool rate model is extended with explicit transfers, redox chemistry and spike-driven release. The damage feedback and local calcium scale are hypotheses.</p>
+          <p>Terminal preconditioning is separate from the cable. The local signaling state settles for 10 s at the initial DA level. Only the selected spine uses the expanded cascade; the global MSN keeps its own excitability model. Native and cortical shapes both start with fresh receptors. All four arms use the CPU.</p>
+          <p><a id="pulseLean" target="_blank" rel="noopener">Lean source &amp; build record</a> &middot;
+            <a href="sources/pathway.md" target="_blank" rel="noopener">Equations, sources &amp; licenses</a></p>
+          <div id="pulseSources"></div>
+        </details>
+      </div>
+    </article>
+  </dialog>
   <dialog id="perfPanel" aria-labelledby="perfTitle">
     <div class="row modal-head">
       <h2 id="perfTitle">Performance &amp; acceleration</h2>

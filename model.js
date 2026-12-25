@@ -291,7 +291,7 @@ function makeStriatum() {
     sim.train = { id, distributed, ms: 0, scale, targets };
   }
 
-  function tick(sim, background = true, current = sim.p.current, sample = null, dispatch = null) {
+  function tick(sim, background = true, current = sim.p.current, sample = null, dispatch = null, pathway = null) {
     const { c, p, t, s, time } = sim;
     if (sim.train) {
       const { ms, id, distributed, scale } = sim.train;
@@ -316,7 +316,8 @@ function makeStriatum() {
     const hz = terminalHz(sim);
     if (sim.dip) sim.dip--;
     if (sim.burst) sim.burst--;
-    sim.flux = chemistry(t, p, hz, 1);
+    // The pulse experiment replaces the terminal, never adds a second source.
+    sim.flux = pathway ? pathway.terminal(sim, hz) : chemistry(t, p, hz, 1);
     if (sim.snc) {
       sim.snc.released += sim.flux.release / 1000;
       if (sim.flux.release > 1 && time - sim.events.da > 30) sim.events.da = time;
@@ -333,6 +334,7 @@ function makeStriatum() {
       if (sample) sample(c);
     }
     cable.metabolism(c, p, s.ip3, s.creb);
+    if (pathway) pathway.signaling(sim);
     if (c.molecular) spines.update(c, p, s, anchor[p.type].pka, dispatch);
     sim.time++;
     while (sim.spikes[0] <= sim.time - 1000) sim.spikes.shift();

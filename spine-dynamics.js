@@ -34,12 +34,18 @@ function makeSpineDynamics() {
   function step(z, p, ca, reward, pp1, atp, glua1, scaffold, arc) {
       const caM = ca * ca / (0.04 + ca * ca);
       z.calcineurin += 0.08 * (p.calcineurin * ca / (0.06 + ca) - z.calcineurin);
-      z.pp1 += 0.05 * (pp1 * (1 + z.calcineurin) - z.pp1);
-      const auto = 0.014 * z.camk ** 2;
-      z.camk = clamp(z.camk + p.camk * (0.12 * caM + auto) * (1 - z.camk) - 0.032 * z.pp1 * z.camk);
+      if (z.local) {
+        z.pp1 = z.local.pp1;
+        z.camk = z.local.camk;
+        z.s845 = z.local.s845;
+      } else {
+        z.pp1 += 0.05 * (pp1 * (1 + z.calcineurin) - z.pp1);
+        const auto = 0.014 * z.camk ** 2;
+        z.camk = clamp(z.camk + p.camk * (0.12 * caM + auto) * (1 - z.camk) - 0.032 * z.pp1 * z.camk);
+        z.s845 += 0.07 * (reward * (1 - z.s845) - z.pp1 * z.s845);
+      }
       z.tag += 0.035 * (z.camk - z.tag);
-      z.s845 += 0.07 * (reward * (1 - z.s845) - z.pp1 * z.s845);
-      const paired = z.tag * z.s845;
+      const paired = (z.local ? z.local.s831 : z.tag) * z.s845;
       z.trkb += 0.035 * (clamp(p.bdnf * (caM + 1.8 * paired)) - z.trkb);
       z.mtor += 0.021 * (z.trkb * atp * p.translation - z.mtor);
       z.rac += 0.065 * (clamp(3 * paired + 0.12 * z.camk) - z.rac);
@@ -59,7 +65,8 @@ function makeSpineDynamics() {
       const insert = p.exocytosis * p.trafficking * atp;
       const endo = p.endocytosis * arc * (1 + z.calcineurin);
       const loss = 1 + 1.4 * z.calcineurin + 2 * Math.max(0, 1 - z.slots);
-      move(z.a12, insert * glua1 * (1 + 5 * z.s845), slots * (1 + 5 * paired + z.camk),
+      const promotion = z.local ? paired : z.s845;
+      move(z.a12, insert * glua1 * (1 + 5 * promotion), slots * (1 + 5 * paired + z.camk),
         loss / (1 + paired), endo, 1);
       move(z.a23, insert, slots * (1 + z.cdc42), loss, endo, 0.55);
       move(z.nmda, insert, z.slots, 1 + z.calcineurin, p.endocytosis, 0.3);

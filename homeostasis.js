@@ -60,6 +60,13 @@ function makeHomeostasis() {
     const index = site === undefined ? x.sites[(x.nextSite || 0) % x.sites.length] : site;
     const s = c.sites[index];
     if (!s?.alive || s.node !== x.id) return false;
+    const local = s.mol?.local;
+    if (local) {
+      drive *= local.pre;
+      ampa *= local.pre;
+      nmda *= local.pre;
+      local.glu += drive;
+    }
     if (site === undefined) x.nextSite = (x.nextSite || 0) + 1;
     if (!s.active) { c.active.push(index); s.active = true; }
     s.ampa += ampa * s.efficacy;
@@ -98,9 +105,15 @@ function makeHomeostasis() {
     let keep = 0;
     for (const i of c.active) {
       const s = c.sites[i], x = c.nodes[s.node];
-      const escape = s.calcium / (5 + 0.21 * s.resistance * p.neck * Math.max(0.35, s.head));
+      const em = s.geometry;
+      // A measured shape supplies modeled removal and partition, not a second
+      // Ca source. Pumped calcium goes back outside; only neck escape enters shaft.
+      const escape = em ? s.calcium * -Math.expm1(-1 / em.decay) :
+        s.calcium / (5 + 0.21 * s.resistance * p.neck * Math.max(0.35, s.head));
       s.calcium -= escape;
-      x.ions[3] += escape;
+      const pumped = em ? escape * (1 - em.escape) : 0;
+      x.ions[3] += escape - pumped;
+      if (em) x.outside[3] += pumped;
       const activity = s.calcium / (0.08 + s.calcium);
       if (s.mol) s.mol.caSum += activity;
       else s.efficacy += (x.weight * (1 + 0.45 * activity) - s.efficacy) / 480;
