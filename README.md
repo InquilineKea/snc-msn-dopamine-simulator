@@ -1,6 +1,10 @@
-# MSNdopamineneuron
+# SNc-MSN Dopamine Simulator
 
-Open the site or launch index.html locally. Press **+300 pA** to stimulate the SNc
+[Launch the simulator](https://inquilinekea.github.io/snc-msn-dopamine-simulator/) or open index.html locally.
+
+Explore how a substantia nigra pars compacta (SNc) neuron releases dopamine
+and how a striatal medium spiny neuron (MSN) responds through D1 or D2 signaling.
+Press **+300 pA** to stimulate the SNc
 neuron and switch between Spikes and DA. Try Pair + compare to observe changes in
 the selected spine. No installation or uploads are needed.
 

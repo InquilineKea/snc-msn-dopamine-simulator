@@ -830,7 +830,7 @@ function exportCSV() {
 function downloadCSV(text, filename) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  const project = document.querySelector(".project-name")?.textContent;
+  const project = document.querySelector(".project-name")?.dataset.project;
   link.download = project ? filename.replace(/^Striatum-/, `${project}-`) : filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);

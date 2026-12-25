@@ -45,6 +45,7 @@ i svg { width: 17px; height: 17px; stroke-width: 1.7; stroke: currentColor; fill
 header { height: 68px; padding: 0 clamp(16px, 2.1vw, 46px); border-bottom: 1px solid var(--line); background: #0d1521da }
 .brand { font: 650 24px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -1px }
 .project-name { font-size: clamp(15px, 1.36vw, 21px); letter-spacing: -0.04em }
+.project-name small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; letter-spacing: 0; white-space: nowrap }
 @media (max-width: 360px), (min-width: 921px) and (max-width: 1000px) {
   .brand:has(.project-name) .logo { display: none }
 }
