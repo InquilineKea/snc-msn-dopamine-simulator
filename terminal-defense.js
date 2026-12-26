@@ -64,7 +64,7 @@ function makeTerminalDefense() {
       initial:g*1.12,imported:0,matrixLoss:0,nearUsed:0,bulkUsed:0,
       mp:10,cyH:60,mtH:70,thioredoxin:2,ppp:0,idh1:0,idh2:0,shuttle:0,nnt:0,
       supplyH:0,supplyM:0,nqoH:0,nqoP:0,trxr:0,prx:0,lipid:0,lipidMade:0,lipidCleared:0,
-      mao:0,maoPeroxide:0,maoETC:0,peroxideMade:0,otherRemoval:0,
+      mao:0,maoPeroxide:0,maoETC:0,oxidized:0,peroxideMade:0,otherRemoval:0,
       gradient:135,leak:0,respired:0,oxygen:0,oxATP:0,glyATP:0,
       weighted:0,fragment:0,cargo:0,vacant:0,transit:0,pink:0,
       fission:0,fusion:0,mitophagy:0,clearance:0,biogenesis:0,delivery:0,
@@ -79,7 +79,7 @@ function makeTerminalDefense() {
   }
   function prepare(a,p,dt,mao) {
     const n=a.net,d=p.defense,[c,r,i,m]=n.pools;
-    const psi=n.gradient/150, capacity=1-n.vacant-n.transit-n.cargo;
+    const psi=n.gradient/150, capacity=(1-n.vacant-n.transit-n.cargo)*(p.respiratoryCapacity??1);
     const headroom=dt*64*capacity*n.proteins[0].active*Math.min(1,4*(1-psi));
     const routed=d.route==="shuttle"?Math.min(mao*d.shuttle,headroom):0;
     const direct=mao-routed;
@@ -131,6 +131,7 @@ function makeTerminalDefense() {
     const fromBulk=c.g+r.g>0?Math.min(c.g,b.gsAC*c.g/(c.g+r.g)):0;
     c.g-=fromBulk; r.g-=b.gsAC-fromBulk;
     c.h+=oxid+turns/2+b.reoxidized;
+    n.oxidized+=oxid;
     n.peroxideMade+=oxid+turns/2+b.reoxidized;
     a.peroxide=c.h+r.h+i.h+m.h;
     a.nadp=100-a.nadph;
@@ -197,7 +198,9 @@ function makeTerminalDefense() {
     for(let j=0;j<targets.length;j++) {
       const x=f[j], renewed=j<=4?delivered*x.lost:0;
       x.lost-=renewed; x.replaced+=renewed;
-      x.active=p.damage?1/(1+(x.lost*x.sensitivity/targets[j].reserve)**2):1;
+      // Population runs substitute sampled function, never add the same
+      // adduct twice to the continuous protein or replacement-cost ledgers.
+      x.active=p.damage?(p.sampledFunction?.[j]??1/(1+(x.lost*x.sensitivity/targets[j].reserve)**2)):1;
     }
     const dynamics=400*(split+fuse);
     n.dynamicsATP+=dynamics; n.mitophagyATP+=tag*600; n.lysosomeATP+=clear*1000;

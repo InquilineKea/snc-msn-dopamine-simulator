@@ -29,6 +29,31 @@ compare GR location, mitochondrial repair and two MAO assumptions. Run a
 short pair first or compare all 54 matched scenarios. Results are calculated
 locally; the four-hour condition is computationally intensive.
 
+[Molecular noise](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#noise) simulates
+individual reactions in matched terminals at three active NQO1 fractions.
+Inspect the adduct distribution and replay integer matrix counts. The
+five-minute preview runs locally. Large ensembles can take several minutes.
+
+[Profiles](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#profiles) compares
+two independent histories of each terminal, with and without damage
+feedback. Test independent traits or deliberately align unfavorable ranks.
+
+[Vesicle storage](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#containment)
+separates VMAT2, DA leakage, proton permeability, pump capacity, coupling
+and renewal. Compare starting content with a common-start refill ceiling.
+
+[Individual vesicles](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#lumens)
+compares binding and osmotic expansion with brief pores or complete fusion.
+Inspect free versus bound dopamine, pH, voltage and each vesicle's history.
+
+[Fusion pores](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#pores) tests
+whether changes in pH and ions can mobilize bound dopamine. Compare
+individual flickers, calcium-dependent dilation and competing buffers.
+
+[Pulse timing](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#waveforms)
+compares sharp and broad release at the same dopamine dose. Follow
+diffusion, saturable uptake, D1-D5 occupancy and tagged-spine AMPA retention.
+
 This public edition uses procedurally generated neurons and spine positions, not
 specimen reconstructions. The SNc inward pacemaker drive defaults to 0.6x for
 this geometry. L3 rest and threshold are model assumptions. All experiment

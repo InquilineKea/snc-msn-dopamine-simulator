@@ -6,13 +6,14 @@
 #openDefense:hover, #pulseDefense:hover { border-color: var(--green) }
 #defensePanel { width: min(1140px,96vw); max-width: none; max-height: 94dvh }
 #defensePanel .modal-head { background: linear-gradient(115deg,#193434,#121c2a); padding: 14px 20px }
+#defensePanel .modal-head .group { margin-left: auto }
 #defensePanel small { font: 12px var(--mono); color: #a8d4cd }
 #defensePanel article {
   display: grid; grid-template-columns: minmax(226px,26%) minmax(0,1fr); gap: 22px;
   padding: 20px; scrollbar-gutter: stable; overflow: auto
 }
 #defensePanel article > div, #defenseFields { min-width: 0 }
-#defenseFields { padding: 0; margin: 0; border: 0 }
+#defenseFields, #storageFields, #lumenFields, #poreFields, #waveFields { padding: 0; margin: 0; border: 0; min-width: 0 }
 #defensePanel label { display: block; color: #bacbde; margin: 10px 0; font-size: 12px; --color: var(--green) }
 #defensePanel select { display: block; margin-top: 3px; appearance: auto; padding: 0 6px; font-size: 12px; min-height: 32px }
 #defensePanel output { color: var(--green); float: right; font: 12px var(--mono) }
@@ -35,17 +36,156 @@
 .defense-scroll { max-height: 245px; overflow: auto; scrollbar-width: thin }
 #defensePanel table { font: 12px var(--mono); white-space: nowrap }
 #defensePanel th { background: var(--panel); position: sticky; top: 0 }
-#defenseRows tr { cursor: pointer }
-#defenseRows tr:hover, #defenseRows tr.chosen { background: #17353a; color: var(--cyan) }
+#defenseRows tr, #storageRows tr, #storagePlot circle, #lumenRows tr { cursor: pointer }
+#defenseRows tr:hover, #defenseRows tr.chosen, #lumenRows tr:hover, #lumenRows tr.chosen,
+#storageRows tr:hover, #storageRows tr.chosen { background: #17353a; color: var(--cyan) }
+#storageLab .row, #lumenLab .row { flex-wrap: wrap; gap: 6px }
+#storageLab button, #lumenLab button { padding: 0 9px; font-size: 12px }
+#storageProgress, #lumenProgress { width: 100%; accent-color: var(--green); margin-top: 12px }
+#defensePanel #storageStatus, #defensePanel #lumenStatus { color: var(--green) }
+.storage-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+#defensePanel .storage-pair label { margin: 0 }
+#defensePanel #storagePick { width: 120px; margin: 0 }
+#storagePlot { color: var(--muted); font-size: 12px }
+#storagePlot svg { display: block; width: 100%; background: radial-gradient(ellipse at 78% 28%,#122d38,#0a1420 72%);
+  border: 1px solid #274454; border-radius: 10px; font: 12px var(--mono) }
+#storagePlot circle:hover { stroke: white }
+#defensePanel #storagePeak { color: var(--gold) }
+#storageMetrics { margin-top: 8px }
+#storageCosts { color: var(--muted); font-size: 12px; line-height: 1.6 }
+#storageCosts div { display: flex; height: 7px; background: #34495e; border-radius: 4px; overflow: hidden; margin: 8px 0 }
+#storageCosts i { background: var(--cyan) }
+#storageCosts i + i { background: var(--gold) }
+#storageCosts b { color: var(--cyan) }
+#storageCosts strong { color: var(--gold) }
 .defense-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px }
 .defense-metrics div { background: #0b1521; border-left: 2px solid #347675; padding: 9px; color: var(--muted); font-size: 11px }
 .defense-metrics b { display: block; color: var(--text); font: 14px var(--mono); margin-top: 3px }
+#noiseFields, #profileFields { min-width: 0; border: 0; padding: 0; margin: 0 }
+#noiseSeed, #profileSeed, #lumenSeed, #poreSeed { display: block; width: 100%; margin-top: 3px; border: 1px solid #36495f; border-radius: 7px;
+  min-height: 32px; padding: 0 8px; font: 13px var(--mono); background: #0b1521; color: var(--text) }
+#noiseProgress, #profileProgress { width: 100%; accent-color: var(--green); margin-top: 12px }
+#defensePanel #noiseStatus, #defensePanel #profileStatus { color: var(--green) }
+#noiseBadge { text-align: right }
+#noiseFind { flex-wrap: wrap }
+#defensePanel #noiseFind h3 { margin-right: auto }
+#noiseDistribution svg, #noisePlot svg, #profileHistory svg { width: 100%; display: block; border-radius: 10px;
+  background: radial-gradient(ellipse at 78% 28%,#122737,#0a1420 65%); font: 13px var(--mono) }
+#noisePlot { color: var(--muted); font-size: 12px }
+#noisePick { display: grid; grid-template-columns: 1fr .8fr 1.5fr; gap: 12px }
+#noisePick label, #noisePick select { min-width: 0 }
+#noiseScrub { margin: 8px 0; --color: var(--cyan) }
+#noiseScrub input { flex: 1; min-width: 0; accent-color: var(--cyan) }
+#noiseLab button:not(.primary) { font-size: 12px; min-height: 32px }
+#noiseResults td:first-child { color: var(--cyan) }
+#noiseResults tr:last-child td:first-child { color: var(--gold) }
+#noiseResults #noiseRisk td:first-child { color: var(--muted) }
+#profileView .row { flex-wrap: wrap; gap: 6px }
+#profilePicks, #profileTraits { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px 12px }
+#profileOverview { display: grid; grid-template-columns: 55% 1fr; align-items: center;
+  border: 1px solid #274454; border-radius: 12px; background: radial-gradient(ellipse at 30% 0%,#153343,#0a1420 70%) }
+#profilePlot svg { width: 100%; max-height: 265px; display: block; font-family: var(--mono) }
+#profilePlot circle { cursor: pointer }
+#profilePlot circle:hover { stroke: #fff; stroke-width: 2px }
+#profileStats { display: grid; gap: 10px; padding: 12px }
+#profileStats div, #profileTraits div { font-size: 12px; color: #adc1d4 }
+#profileStats b { display: block; color: var(--cyan); font: 16px var(--mono) }
+#profileStats div:first-child b, #profileKey strong { color: var(--gold) }
+#profileTraits { margin: 8px 0 18px }
+#profileTraits div { border-bottom: 1px solid var(--line); padding: 5px 0; display: flex; flex-wrap: wrap; justify-content: space-between }
+#profileTraits b, #profileKey b { color: var(--cyan); font: 12px var(--mono) }
+#defensePanel #profileMetric { width: min(220px,100%); margin: 0 }
+#profileHistory { margin-top: 10px }
+#lumenOverview {
+  display: grid; grid-template-columns: minmax(124px,32%) 1fr; align-items: center;
+  background: radial-gradient(ellipse at 12% 0%,#194653,#0a1420 76%); margin: 6px 0 12px;
+  border: 1px solid #305164; border-radius: 12px; padding: 8px 16px 8px 0
+}
+#lumenOverview svg { display: block; margin: auto; width: 100%; max-height: 172px }
+#lumenInitial { color: var(--muted); font: 12px var(--mono); line-height: 1.6 }
+#lumenInitial b { color: #64e8d0; font-size: 20px; display: block }
+#lumenInitial strong { color: #ffb564 }
+#defensePanel #lumenPore { margin: 5px 0; color: var(--text) }
+#lumenPicks { display: grid; grid-template-columns: 1.5fr .8fr .8fr 1fr; gap: 0 10px }
+#lumenPicks label { min-width: 0 }
+#lumenPlot svg { display: block; width: 100%; font: 12px var(--mono); background: #0a1420; border-radius: 8px }
+#lumenView .defense-scroll { max-height: 216px }
+#lumenView #lumenComparison { color: var(--gold) }
+#lumenResults { border-top: 1px solid var(--line); padding-top: 12px }
+#poreLab .row { flex-wrap: wrap; gap: 6px }
+#poreLab button { padding: 0 9px; font-size: 12px }
+#poreProgress { width: 100%; accent-color: var(--green); margin-top: 12px }
+#defensePanel #poreStatus { color: var(--green) }
+#poreRows tr { cursor: pointer }
+#poreRows tr:hover, #poreRows tr.chosen { background: #173638; color: var(--green) }
+#poreSelectors, #poreStats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+#poreSelectors select, #poreFields select { width: 100%; min-width: 0 }
+#poreScope { background: radial-gradient(ellipse at 5% -10%,#1c4651,#0a1827 68%);
+  border: 1px solid #305164; border-radius: 12px; padding: 14px }
+#poreStats { color: #acc4cf; font-size: 12px }
+#poreStats b { display: block; margin: 5px 0; color: var(--green); font: 20px var(--mono) }
+#poreStats div:nth-child(2) b, #poreView #poreCompare { color: var(--gold) }
+#porePlot svg { display: block; width: 100%; font: 12px var(--mono) }
+#poreReadout { font: 12px/1.6 var(--mono); color: #bfdbdc }
+#poreNote { flex: 1 1 270px }
+#poreResults { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px }
+#poreResults .defense-scroll { max-height: 260px }
+#poreView #poreMatch { border-left: 2px solid var(--green); padding-left: 10px; color: var(--green) }
+#waveLab .row { flex-wrap: wrap; gap: 6px }
+#waveLab button { padding: 0 9px; font-size: 12px }
+#waveProgress { width: 100%; accent-color: var(--green); margin-top: 12px }
+#defensePanel #waveStatus { color: var(--green) }
+#waveScope { background: radial-gradient(ellipse at 5% 0,#173f48,#091725 72%);
+  border: 1px solid #305164; border-radius: 12px; padding: 14px; margin: 6px 0 16px }
+#waveLegend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: #66ead3; font: 12px var(--mono) }
+#waveLegend b:last-child, #defensePanel #waveResult { color: #ffb461 }
+#wavePlot svg { display: block; width: 100%; margin-top: 8px; font: 12px var(--mono) }
+#waveTools { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 0 8px }
+#waveLab select { width: 100%; min-width: 0 }
+#waveScope #waveHint { margin: 6px 0 0 }
+#waveResults td:nth-child(2) { color: #66ead3 }
+#waveResults td:nth-child(3) { color: #ffb461 }
+#waveResults .defense-scroll { max-height: 270px }
+@media (min-width: 841px) and (min-height: 920px) {
+  #lumenLab > div:first-child { position: sticky; top: 0; align-self: start; max-height: 77dvh; overflow: auto }
+}
+@media (max-width: 1060px) {
+  #defensePanel .modal-head { flex-wrap: wrap }
+  #defensePanel .modal-head .group { order: 3; width: 100% }
+  #defensePanel .modal-head .group button { flex: 1; padding: 0 3px; font-size: 11px }
+}
+@media (max-width: 680px) {
+  #waveTools { grid-template-columns: 1.4fr 1fr }
+  #wavePlot svg { font-size: 16px }
+  #waveScope { padding: 9px }
+  #noisePick { grid-template-columns: 1fr 1fr }
+  #noisePick label:last-child { grid-column: 1/-1; margin-top: 0 }
+  #noiseDistribution svg, #noisePlot svg, #profileHistory svg, #storagePlot svg, #lumenPlot svg { font-size: 17px }
+  #lumenPicks { grid-template-columns: 1.4fr 1fr }
+  #noiseView .row { flex-wrap: wrap; gap: 4px }
+  #profileTraits, #profileStats, #profilePicks { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #profileOverview { grid-template-columns: minmax(0,1fr) }
+  #profilePicks label:last-child { grid-column: 1/-1; margin-top: 0 }
+  #profileStats b { font-size: 14px }
+}
 @media (max-width: 840px) {
   #defensePanel article { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 12px; scrollbar-gutter: auto }
   #defensePanel .modal-head { padding: 10px }
 }
 @media (max-width: 560px) {
+  #poreSelectors { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #poreSelectors label:last-child { grid-column: 1/-1; margin-top: 0 }
+  #poreScope { padding: 9px }
+  #porePlot svg { font-size: 17px }
+  #poreStats b { font-size: 15px }
+  #poreStats { font-size: 11px }
+  #lumenOverview { grid-template-columns: minmax(90px,36%) 1fr; padding-right: 8px }
+  #lumenInitial b { font-size: 15px }
   #defenseMap { grid-template-columns: 1fr; padding: 12px }
   .defense-metrics { grid-template-columns: repeat(2,1fr) }
   #defensePanel table { font-size: 11px }
+}
+@media (max-width: 635px) {
+  #defensePanel .modal-head .group { display: grid; grid-template-columns: 1.2fr 1.5fr 1fr 1fr }
+  #defensePanel .modal-head .group button:last-child { grid-column: span 2 }
 }

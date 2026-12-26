@@ -32,21 +32,14 @@ function makeOxidativeDomains() {
       surfaceArea: 0, meanArea: 0, rimArea: 0, nearReduction: 0, maxResidual: 0, steps: 0 };
   }
 
-  function solve(s, o, b, thiol, old, formed, ac, vmax, nadph, dt) {
-    const m = s.domains;
+  // For a single dilute impulse, integrate the same linear diffusion and
+  // killing operator to infinity. With no storage term q is the integrated
+  // residence density, not the concentration at the end of a time step.
+  function transport(m, o, other, gNear, gBulk, perSite, formed, ac, vmax, dt, impulse) {
     const { weight, edge, enzyme, sites, q, factor, rate, dr } = m, n = q.length;
-    if (!m.steps && old) q.fill(old);
-    else if (Math.abs(old - m.mean) > 1e-9 * Math.max(1, old))
-      throw Error("DAQ field and terminal inventory disagree");
     const inside = formed * Math.max(0, o.sourceBias);
     const outside = formed * Math.max(0, -o.sourceBias);
     const uniform = formed * (1 - Math.abs(o.sourceBias));
-    const other = b.cys + b.asc + b.cyclize + (b.protein - thiol);
-    const net = s.net, bulk = net?.pools[0], nearPool = net?.pools[1];
-    const gRate = s.gsh ? b.g / s.gsh : 0;
-    const gBulk = net ? gRate * bulk.g / bulk.v : b.g;
-    const gNear = net ? gRate * nearPool.g / nearPool.v : b.g;
-    const perSite = thiol / 100;
     // Eliminate the inner face using F = source - k_surface * Q_face
     // and the half-cell diffusion resistance. Only the net flux enters cell 0.
     const resistance = dr * volume / (6 * o.dq * inner ** 2);
@@ -55,12 +48,12 @@ function makeOxidativeDomains() {
     let left = 0, rhs = 0, k = 0;
     for (let i = 0; i < n; i++) {
       const w = weight[i];
-      const local = vmax * enzyme[i] / (o.kmQ + ac + o.daqAffinity * (q[i] + formed / 2));
+      const local = vmax * enzyme[i] / (o.kmQ + ac + (impulse ? 0 : o.daqAffinity * (q[i] + formed / 2)));
       k += w * local;
       rate[i] = local * o.daqAffinity;
       const loss = other + (i < m.near ? gNear : gBulk) + perSite * sites[i] + rate[i];
-      const diagonal = left + w * (1 + dt * loss) + (i === 0 ? dt * surfaceRate * pass : 0);
-      rhs += w * (q[i] + uniform) + (i === 0 ? inside * pass : i === n - 1 ? outside : 0);
+      const diagonal = left + w * ((impulse ? 0 : 1) + dt * loss) + (i === 0 ? dt * surfaceRate * pass : 0);
+      rhs += w * ((impulse ? 0 : q[i]) + uniform) + (i === 0 ? inside * pass : i === n - 1 ? outside : 0);
       // Positive Schur complement of the tridiagonal backward Euler system.
       // Avoid subtracting two large conductances when mixing is very fast.
       const pivot = diagonal + dt * edge[i];
@@ -72,6 +65,22 @@ function makeOxidativeDomains() {
     for (let i = n - 2; i >= 0; i--) q[i] += factor[i] * q[i + 1];
     m.surface = pass * (q[0] + resistance * inside / dt);
     m.rim = q[n - 1] + dr * volume * outside / (6 * o.dq * outer ** 2 * dt);
+    return { k, surfaceRate };
+  }
+
+  function solve(s, o, b, thiol, old, formed, ac, vmax, nadph, dt) {
+    const m = s.domains;
+    const { weight, enzyme, sites, q, factor, rate } = m, n = q.length;
+    if (!m.steps && old) q.fill(old);
+    else if (Math.abs(old - m.mean) > 1e-9 * Math.max(1, old))
+      throw Error("DAQ field and terminal inventory disagree");
+    const other = b.cys + b.asc + b.cyclize + (b.protein - thiol);
+    const net = s.net, bulk = net?.pools[0], nearPool = net?.pools[1];
+    const gRate = s.gsh ? b.g / s.gsh : 0;
+    const gBulk = net ? gRate * bulk.g / bulk.v : b.g;
+    const gNear = net ? gRate * nearPool.g / nearPool.v : b.g;
+    const perSite = thiol / 100;
+    const { k, surfaceRate } = transport(m, o, other, gNear, gBulk, perSite, formed, ac, vmax, dt, false);
     const atSurface = Math.min(m.surfaceSites, dt * surfaceRate * m.surface);
     m.surfaceSites -= atSurface;
     m.surfaceAdduct += atSurface;
@@ -130,7 +139,7 @@ function makeOxidativeDomains() {
     for (let i = 0; i < m.q.length; i++) sites += m.weight[i] * m.sites[i];
     return sites - m.initialSites;
   }
-  return { defaults, inner, outer, create, solve, balance };
+  return { defaults, inner, outer, create, solve, balance, transport };
 }
 const OxidativeDomains = makeOxidativeDomains();
 if (typeof module !== "undefined") module.exports = OxidativeDomains;

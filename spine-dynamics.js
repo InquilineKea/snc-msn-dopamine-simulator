@@ -37,7 +37,12 @@ function makeSpineDynamics() {
     return { tag: 0, induction: 0, protein: 0, scaffold: 0, made: 0, lost: 0, restingD1: 0 };
   }
 
-  function capture(z, p, ca, atp) {
+  function coincidence(z) {
+    const d1 = Math.max(0, z.local.bound - z.memory.restingD1);
+    return Math.max(0, z.local.ac1 - 0.05 ** 4) * d1 * z.local.pka / (0.0001 + z.local.pka);
+  }
+
+  function capture(z, p, ca, atp, paired = coincidence(z)) {
     const m = z.memory, u = z.local, dt = 0.01;
     const tagDrive = ca * u.camk;
     m.tag += (1 - m.tag) * -Math.expm1(-dt * 12 * tagDrive);
@@ -45,8 +50,6 @@ function makeSpineDynamics() {
 
     // Fast coincidence is distinct from the long-lived tag. AC1 has two
     // calcium-dependent lags; a tonic bath alone must not make new protein.
-    const d1 = Math.max(0, u.bound - m.restingD1);
-    const paired = Math.max(0, u.ac1 - 0.05 ** 4) * d1 * u.pka / (0.0001 + u.pka);
     m.induction += (1 - m.induction) * -Math.expm1(-dt * 40 * paired);
     m.induction *= Math.exp(-dt / 90);
     const made = dt * atp * p.translation * m.induction / 90;
@@ -63,8 +66,8 @@ function makeSpineDynamics() {
     return m.scaffold;
   }
 
-  function step(z, p, ca, reward, pp1, atp, glua1, scaffold, arc) {
-      const stable = z.memory ? capture(z, p, ca, atp) : 0;
+  function step(z, p, ca, reward, pp1, atp, glua1, scaffold, arc, pairedMean) {
+      const stable = z.memory ? capture(z, p, ca, atp, pairedMean) : 0;
       const caM = ca * ca / (0.04 + ca * ca);
       z.calcineurin += 0.08 * (p.calcineurin * ca / (0.06 + ca) - z.calcineurin);
       if (z.local) {
@@ -127,7 +130,7 @@ function makeSpineDynamics() {
       apply(s);
     }
   }
-  return { initialize, update, step, apply, memory };
+  return { initialize, update, step, apply, memory, coincidence };
 }
 const SpineDynamics = makeSpineDynamics();
 if (typeof module !== "undefined") module.exports = SpineDynamics;

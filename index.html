@@ -39,6 +39,18 @@
   <script defer src="burst-protocol.js"></script>
   <script defer src="spine-assay.js"></script>
   <script defer src="defense-assay.js"></script>
+  <script defer src="molecular-noise.js"></script>
+  <script defer src="terminal-population.js"></script>
+  <script defer src="population-panel.js"></script>
+  <script defer src="noise-panel.js"></script>
+  <script defer src="vesicle-assay.js"></script>
+  <script defer src="storage-panel.js"></script>
+  <script defer src="vesicle-lumen.js"></script>
+  <script defer src="lumen-panel.js"></script>
+  <script defer src="pore-mobilization.js"></script>
+  <script defer src="pore-panel.js"></script>
+  <script defer src="waveform-assay.js"></script>
+  <script defer src="waveform-panel.js"></script>
   <script defer src="defense-panel.js"></script>
   <script defer src="cell-map.js"></script>
   <script defer src="reconstruction.js"></script>
@@ -272,7 +284,7 @@
             <button id="pairCue" class="primary">Pair + compare</button>
           </div>
           <button id="openPulse" aria-haspopup="dialog"><i data-icon="pulse"></i>Trace dopamine<span>3D &middot; Redox</span><i data-icon="arrow"></i></button>
-          <button id="openDefense" aria-haspopup="dialog"><i data-icon="bars"></i>Terminal defenses<span>GR &middot; MAO</span><i data-icon="arrow"></i></button>
+          <button id="openDefense" aria-haspopup="dialog"><i data-icon="bars"></i>Terminal defenses<span>GR &middot; Profiles</span><i data-icon="arrow"></i></button>
           <p id="cueDescription"></p>
           <div id="pairOutcome" hidden aria-live="polite"></div>
           <details><summary>SNc neuron &amp; axon</summary>
@@ -369,6 +381,10 @@
             <button id="forward"><i data-icon="forward"></i>Run 10 s</button>
           </div>
           <button class="assay" id="compare"><i data-icon="bars"></i><span>Compare with normal VMAT2<small>Same starting pools, same burst</small></span><i data-icon="arrow"></i></button>
+          <button class="assay" id="openStorage"><i data-icon="vesicle"></i><span>Vesicle storage sweep<small>DA filling, proton leaks and ATP cost</small></span><i data-icon="arrow"></i></button>
+          <button class="assay" id="openLumens"><i data-icon="dots"></i><span>Individual vesicles<small>Free DA, binding and fusion pores</small></span><i data-icon="arrow"></i></button>
+          <button class="assay" id="openPores"><i data-icon="vesicle"></i><span>Fusion pores<small>Mobilize bound DA during a burst</small></span><i data-icon="arrow"></i></button>
+          <button class="assay" id="openWave"><i data-icon="dots"></i><span>Pulse timing<small>Equal dose, different waveforms</small></span><i data-icon="arrow"></i></button>
           <details id="otherTransport">
             <summary>Leak &amp; replenishment</summary>
             <div id="cycling"></div>
@@ -596,10 +612,19 @@
   </main>
   <dialog id="defensePanel" aria-labelledby="defenseTitle">
     <div class="row modal-head">
-      <div><h2 id="defenseTitle">Terminal defenses</h2><small>SNc axon &rarr; D1 spine &nbsp; / &nbsp; high duty</small></div>
+      <div><h2 id="defenseTitle">Terminal defenses</h2><small>SNc axon &nbsp; / &nbsp; high duty</small></div>
+      <div class="group" role="group" aria-label="Defense experiment">
+        <button id="defenseTab" aria-pressed="true" aria-controls="defenseLab">Continuous</button>
+        <button id="noiseTab" aria-pressed="false" aria-controls="noiseLab">Molecular noise</button>
+        <button id="profileTab" aria-pressed="false" aria-controls="profileLab">Profiles</button>
+        <button id="storageTab" aria-pressed="false" aria-controls="storageLab">Storage</button>
+        <button id="lumenTab" aria-pressed="false" aria-controls="lumenLab">Vesicles</button>
+        <button id="poreTab" aria-pressed="false" aria-controls="poreLab">Pores</button>
+        <button id="waveTab" aria-pressed="false" aria-controls="waveLab">Timing</button>
+      </div>
       <button id="closeDefense" class="square" aria-label="Close defense experiment"><i data-icon="x"></i></button>
     </div>
-    <article>
+    <article id="defenseLab">
       <div>
         <div class="row"><button class="primary" id="runDefense">Run pair</button><button id="saveDefense" disabled>CSV</button></div>
         <progress id="defenseProgress" max="1" value="0" hidden aria-label="Defense comparison"></progress>
@@ -649,6 +674,377 @@
         <h3>What runs</h3>
         <p>Eight terminals replay the same release attempts with 70% initial GSH, 80% VMAT2 and 2&times; reactive iron. Conditioning uses a reduced DAT return kernel. A fresh 3D probe tests the conditioned terminals against tagged and untagged neighbors. S30 is the target advantage in retained AMPA after 30 minutes, not accumulated learning.</p>
         <p>Peroxide directs all MAO turnover to local peroxide. Shuttle routes an assumed share to respiration instead. Damage is cumulative protein adduction weighted by assumed functional reserve, not cell loss. <a href="sources/pathway.md" target="_blank" rel="noopener">Equations, units &amp; evidence</a></p>
+      </div>
+    </article>
+    <article id="waveLab" hidden>
+      <div>
+        <div class="row"><button class="primary" id="runWave">Run pair</button><button id="resetWave">Reset</button>
+          <button id="saveWave" disabled>Pair CSV</button></div>
+        <progress id="waveProgress" max="1" hidden aria-label="Waveform comparison"></progress>
+        <p id="waveStatus" role="status"></p>
+        <fieldset id="waveFields">
+          <label>Waveform source<select id="wave-source">
+            <option value="conditioned">After 640 s / mean of 160 events</option>
+            <option value="fresh">Fresh vesicle / high calcium</option>
+          </select></label>
+          <label>Match by<select id="wave-align"><option value="onset">Opening onset</option>
+            <option value="centroid">Mean release time</option></select></label>
+          <label>DA molecules per pulse<output id="waveDose"></output>
+            <input id="wave-dose" type="range" min="50" max="30000" step="50" value="1450"></label>
+          <label>Identical pulses<select id="wave-count"><option value="1">Single pulse</option>
+            <option value="5">5 pulses / 33 ms apart</option><option value="10">10 pulses / 33 ms apart</option></select></label>
+          <div class="storage-pair">
+            <label>DAT clearance<select id="wave-uptake"><option value="saturable">Saturable</option>
+              <option value="linear">Linear</option></select></label>
+            <label>DAT capacity<select id="wave-dat"><option value="0">Off</option><option value=".25">0.25x</option>
+              <option value="1" selected>1x</option><option value="4">4x</option></select></label>
+          </div>
+          <label>Binding rates<select id="wave-kinetics"><option value=".25">0.25x</option>
+            <option value="1" selected>1x</option><option value="4">4x</option></select></label>
+          <label>DA after target glutamate<output id="waveDelay"></output>
+            <input id="wave-delay" type="range" min="-300" max="1000" step="10" value="400"></label>
+          <label>Neighbor glutamate offset<output id="waveNeighbor"></output>
+            <input id="wave-neighbor" type="range" min="-200" max="200" step="10" value="0"></label>
+          <label>Numerical resolution<select id="wave-fine"><option value="0">0.10 &micro;m / 5 &micro;s</option>
+            <option value="1">0.05 &micro;m / 2.5 &micro;s</option></select></label>
+        </fieldset>
+        <p>Both arms release the same number of molecules. A negative delay puts DA first. A positive neighbor offset moves its glutamate train later than the target's.</p>
+      </div>
+      <div id="waveView">
+        <div class="row"><h3>From pore to spine</h3><small id="waveCaption"></small></div>
+        <div id="waveScope">
+          <div class="row"><span id="waveLegend"><b>Sharp / 0.6 ms</b><b>Broad / 2.6 ms</b></span>
+            <button id="saveWaveTrace" disabled>Trace CSV</button></div>
+          <div id="wavePlot"></div>
+          <div id="waveTools" hidden>
+            <label>Signal<select id="waveMetric">
+              <option value="rate">Release / ms</option><option value="da">Excess DA (&micro;M)</option>
+              <option value="binding">Occupancy change</option><option value="datDA">DAT uptake</option>
+              <option value="camp">Target cAMP</option><option value="pka">Target PKA</option>
+              <option value="t34">Target Thr34</option><option value="ampa">Target AMPA</option>
+            </select></label>
+            <label>Distance<select id="waveDistance"><option value="target">0.6 &micro;m</option>
+              <option value="off2">2 &micro;m</option><option value="off4">4 &micro;m</option><option value="off8">8 &micro;m</option></select></label>
+            <label>Receptor<select id="waveReceptor"><option>D1</option><option>D2</option><option>D3</option><option>D4</option><option>D5</option></select></label>
+            <label>Time span<select id="waveSpan"><option value="6">6 ms</option><option value="50">50 ms</option>
+              <option value="350">350 ms</option><option value="1600">1.6 s</option></select></label>
+          </div>
+          <p id="waveHint"></p>
+        </div>
+        <section id="waveResults" hidden>
+          <div class="row"><h3>Effect of pulse shape</h3><small>Sharp vs broad</small></div>
+          <div class="defense-scroll"><table><thead><tr><th>Measure</th><th>Sharp</th><th>Broad</th><th>Change</th></tr></thead>
+            <tbody id="waveRows"></tbody></table></div>
+          <p id="waveResult"></p>
+          <h3>Tagged spine and neighbors</h3>
+          <div class="defense-scroll"><table><thead><tr><th>D1 AMPA at 30 min</th><th>Sharp (pp)</th><th>Broad (pp)</th><th>Change</th></tr></thead>
+            <tbody id="waveSpines"></tbody></table></div>
+        </section>
+        <details><summary>Read the comparison</summary>
+          <p>Release is a dose-normalized pore replay, not extra synthesis. Sharp switches affinity; broad holds it fixed. Equalizing mean release time delays the earlier waveform to separate shape from arrival time.</p>
+          <p>The field resolves one isotropic 3D source with tonic background. Peak DA and occupancy are above tonic. Width is excess occupancy area divided by its peak over 1.6 s. Other signals subtract the same glutamate input without a dopamine pulse.</p>
+          <p>Each receptor is tested separately. Only D1 drives persistent AMPA capture. S30 is target AMPA advantage over the strongest neighbor in percentage points, not bits of information. Parent train ATP is not a new whole-cell energy measurement. <a href="sources/pathway.md" target="_blank" rel="noopener">Equations &amp; limitations</a></p>
+        </details>
+      </div>
+    </article>
+    <article id="poreLab" hidden>
+      <div>
+        <div class="row"><button class="primary" id="runPores">Run pair</button>
+          <button id="resetPores">Reset</button><button id="savePores" disabled>Run CSV</button></div>
+        <progress id="poreProgress" aria-label="Fusion pore comparison" max="1" hidden></progress>
+        <p id="poreStatus" role="status"></p>
+        <fieldset id="poreFields">
+          <label>Comparison<select id="poreDesign">
+            <option value="pair">Fixed vs switching</option>
+            <option value="chemistry">pH, ions &amp; weak binding</option>
+            <option value="geometry">Flicker &amp; dilation</option>
+            <option value="buffers">Compare buffers</option>
+            <option value="output">Match output by duration</option>
+          </select></label>
+          <label>Binding sites<select id="poreBuffer"><option value="mixed">Equal mix</option>
+            <option value="ATP">ATP</option><option value="polyP">Polyphosphate</option><option value="protein">Luminal protein</option></select></label>
+          <div class="storage-pair">
+            <label>Exposure<select id="poreSeconds"><option value="64">64 s</option>
+              <option value="640">10 m 40 s</option><option value="14400">4 hours</option></select></label>
+            <label>Slot seed<input id="poreSeed" type="number" min="1" max="2147483647" required value="187"></label>
+          </div>
+          <div id="poreKnobs"></div>
+          <details><summary>Inventory, kinetics &amp; recovery</summary><div id="poreRates"></div></details>
+        </fieldset>
+        <p>Each pair uses the same 96 slots. Gaps add elapsed time, not open time. Dilation responds to residual calcium from prior spikes. Closing stops the run.</p>
+      </div>
+      <div id="poreView">
+        <div class="row"><h3>Fusion waveform</h3><small id="poreSource"></small></div>
+        <div id="poreSelectors">
+          <label>Condition<select id="porePick"></select></label>
+          <label>Opening<select id="poreEvent"></select></label>
+          <label>Plot<select id="poreMetric">
+            <option value="rateDAperMs">DA / ms</option><option value="outDA">DA released</option>
+            <option value="freeDA">Free DA</option><option value="bound">Bound by site</option>
+            <option value="pH">Lumen pH</option><option value="excessMM">Extra salt (mM)</option>
+            <option value="radius">Pore radius / initial</option>
+          </select></label>
+        </div>
+        <div id="poreScope">
+          <div id="poreStats"></div>
+          <div id="porePlot"></div>
+          <label id="poreCursor">Inspect time <output id="poreTimeLabel"></output>
+            <input id="poreTime" type="range" min="0" max="1" value="0"></label>
+          <div id="poreReadout"></div>
+        </div>
+        <div class="row"><p id="poreNote"></p><button id="savePoreTrace">Trace CSV</button></div>
+        <div class="defense-scroll"><table><thead><tr><th>Flicker</th><th>Free before</th><th>Out</th>
+          <th>Retained</th><th>End pH</th><th>Salt +mM</th></tr></thead><tbody id="poreParts"></tbody></table></div>
+        <section id="poreResults" hidden>
+          <div class="row"><h3>Matched trains</h3><small id="poreCaption"></small><button id="savePoreEvents">Events CSV</button></div>
+          <p id="poreMatch" hidden></p>
+          <div class="defense-scroll"><table><thead><tr><th>Condition</th><th>Rest leak (k)</th><th>Out / event</th>
+            <th>First 0.2 ms</th><th>Leak (k)</th><th>ATP (M)</th><th>Hits</th></tr></thead><tbody id="poreRows"></tbody></table></div>
+          <p id="poreCompare"></p>
+          <div class="defense-metrics" id="poreDetail"></div>
+          <p>Rest leak is a separate 16 s silent control. Other train columns cover the last 64 s of stimulation. Select a condition and replay any of its 160 events. Opening times are conditioning-bin starts.</p>
+        </section>
+        <details><summary>What the switches mean</summary>
+          <p>The pH control sets the protein site's Kd multiplier from pH 5.5 to 7.2. Above 1 means weaker binding on alkalinization, below 1 stronger. ATP and polyphosphate use smaller log responses. Opposite pH reverses the slope, keeping ion exchange. Weak keeps Kd fivefold higher throughout.</p>
+          <p>All arms exchange salt and pay for recovery, even when screening is off. Screening changes binding via charge shielding and competing cations. Binding sites stay inside; ATP sites are not hydrolyzed for energy. A fixed reference freezes affinity, not occupancy.</p>
+          <p>Site identities, concentrations and kinetics are hypotheses, not measurements of small dopamine vesicles. The extracellular solver receives one packet per train event, not individual flickers. <a href="sources/pathway.md" target="_blank" rel="noopener">Equations &amp; evidence</a></p>
+        </details>
+      </div>
+    </article>
+    <article id="lumenLab" hidden>
+      <div>
+        <div class="row"><button class="primary" id="runLumen">Run four</button>
+          <button id="resetLumen">Reset</button><button id="saveLumen" disabled>CSV</button></div>
+        <progress id="lumenProgress" aria-label="Individual vesicle comparison" max="1" hidden></progress>
+        <p id="lumenStatus" role="status"></p>
+        <fieldset id="lumenFields">
+          <label>Fusion protocol<select id="lumenFusion">
+            <option value="pore">Brief pore</option><option value="full">Complete emptying</option>
+            <option value="pair">Both protocols</option>
+          </select></label>
+          <div class="storage-pair">
+            <label>Exposure<select id="lumenSeconds"><option value="64">64 s</option>
+              <option value="640">10 m 40 s</option><option value="14400">4 hours</option></select></label>
+            <label>Slot seed<input id="lumenSeed" type="number" required min="1" max="2147483647" value="187"></label>
+          </div>
+          <div id="lumenKnobs"></div>
+          <details><summary>pH, voltage &amp; transport</summary><div id="lumenRates"></div></details>
+        </fieldset>
+        <p>Each run follows 12 vesicles in each of eight boutons. The same seed replays the same fusion slots. Closing stops the worker; completed rows remain available.</p>
+      </div>
+      <div id="lumenView">
+        <div class="row"><h3>Inside the vesicle</h3><small>Initial state / both mechanisms</small></div>
+        <div id="lumenOverview">
+          <div id="lumenDiagram"></div>
+          <div><div id="lumenInitial"></div><p id="lumenPore"></p></div>
+        </div>
+        <div class="defense-scroll"><table><thead><tr><th>Mechanism</th><th>Free mM</th><th>Bound DA</th>
+          <th>Volume</th><th id="lumenPacket">DA out</th><th>Retained</th></tr></thead><tbody id="lumenPreview"></tbody></table></div>
+        <p>Instant preview at equal total content. The table models a single opening before conditioning. The circle shows relative size and free versus bound fractions, not actual binding locations.</p>
+        <section id="lumenResults" hidden>
+          <div class="row"><h3>Final 64 seconds</h3><small id="lumenCaption"></small></div>
+          <div class="defense-scroll"><table><thead><tr><th>Condition</th><th>Mean DA</th><th>Free mM</th>
+            <th>Out / event</th><th>Leak (k)</th><th>ATP (M)</th><th>Hits</th><th>S30 / M ATP</th>
+          </tr></thead><tbody id="lumenRows"></tbody></table></div>
+          <p id="lumenComparison"></p>
+          <div class="row"><h3>Vesicle history</h3><button id="lumenMost">Most fusions</button></div>
+          <div id="lumenPicks">
+            <label>Condition<select id="lumenPick"></select></label>
+            <label>Bouton<select id="lumenBouton"></select></label>
+            <label>Slot<select id="lumenSlot"></select></label>
+            <label>Show<select id="lumenMetric"><option value="totalDA">DA pools</option>
+              <option value="freeMM">Free mM</option><option value="relativeVolume">Volume</option>
+              <option value="pH">Lumen pH</option><option value="mV">Voltage (mV)</option>
+              <option value="passiveDA">DA leaked</option><option value="transporters">VMAT2 count</option>
+              <option value="ageHours">Age (h)</option></select></label>
+          </div>
+          <div id="lumenPlot"></div>
+          <label>Time <output id="lumenAt"></output><input id="lumenTime" type="range" min="0" max="64" value="64"></label>
+          <div id="lumenReadout" class="defense-metrics"></div>
+          <p id="lumenLifetime"></p>
+          <div class="row"><h3>Event ledger</h3><button id="saveLumenHistory">History CSV</button><button id="saveLumenEvents">Events CSV</button></div>
+          <div class="defense-scroll"><table><thead><tr><th>Time (s)</th><th>Event</th><th>Before</th>
+            <th>DA out</th><th>Retained</th><th>pH before</th><th>pH after</th></tr></thead><tbody id="lumenEvents"></tbody></table></div>
+          <p>The plot samples 65 times. Vertical marks show events; the ledger records every opening and replacement. Each history or event export includes all 96 slots of the selected condition.</p>
+        </section>
+        <details><summary>How to interpret this experiment</summary>
+          <p>Binding sites and water uptake are hypotheses, not measurements of small dopamine vesicles. Free DA drives passive loss. Brief pores release free DA as binding relaxes. Complete emptying assumes even bound DA becomes available. Release is delivered as a packet, not a resolved extracellular pore waveform.</p>
+          <p>Mean DA is molecules per vesicle. Leak, ATP and expected quinone + DOPAL protein hits sum over eight boutons in the last 64 s. S30 is a separate probe's target-specific AMPA retention after 30 minutes, divided here by mean million ATP per 1.6 s cycle. It is not information in bits. <a href="sources/pathway.md" target="_blank" rel="noopener">Methods and limits</a></p>
+        </details>
+      </div>
+    </article>
+    <article id="storageLab" hidden>
+      <div>
+        <div class="row"><button class="primary" id="runStorage">Run sweep</button>
+          <button id="resetStorage">Reset</button><button id="saveStorage" disabled>CSV</button></div>
+        <progress id="storageProgress" aria-label="Filling sweep" max="1" hidden></progress>
+        <p role="status" id="storageStatus"></p>
+        <fieldset id="storageFields">
+          <label>Vary per vesicle<select id="storageMode">
+            <option value="prefill">Starting dopamine</option><option value="ceiling">Refill ceiling</option>
+          </select></label>
+          <div class="storage-pair">
+            <label>Exposure<select id="storageTime"><option value="64">64 seconds</option><option value="320">5 min 20 s</option>
+              <option value="3584">59 min 44 s</option><option value="14400">4 hours</option></select></label>
+            <label>Resolution<select id="storageGrid"><option value="6">6 points</option><option value="16">16 points</option></select></label>
+          </div>
+          <div id="storageKnobs"></div>
+          <details><summary>Leak law &amp; metabolism</summary>
+            <label>Ceiling for starting-content sweeps<select id="storageCap">
+              <option value="16000">16,000 DA</option><option value="24000">24,000 DA (extra headroom)</option></select></label>
+            <label>DA synthesis capacity<select id="storageSupply"><option value="1">Reference</option>
+              <option value=".5">Half</option><option value="2">Double</option></select></label>
+            <label>DA leak versus filling<select id="storageLaw"><option value="1">Linear</option>
+              <option value="2">Quadratic stress test</option></select></label>
+            <label>Worn membrane permeability<select id="storageAgeLeak">
+              <option value="1">Double DA and proton leak rates</option><option value="0">Same as young</option></select></label>
+            <label>MAO route<select id="storageRoute"><option value="peroxide">Peroxide</option><option value="shuttle">Electron shuttle</option></select></label>
+            <label>NQO1 activity<select id="storageHolo"><option value="1">WT</option><option value=".4">40%</option><option value=".05">5%</option></select></label>
+          </details>
+        </fieldset>
+        <p id="storagePlan"></p>
+      </div>
+      <div id="storageView">
+        <div class="row"><h3>Vesicle containment</h3><small id="storageBadge"></small></div>
+        <p id="storageLead"></p>
+        <label>Compare by<select id="storageMetric">
+          <option value="s30WithRefill">S30 / million ATP, including refill estimate</option>
+          <option value="s30PerMATP">S30 / million ATP spent</option>
+          <option value="s30PerMDA">S30 / million DA released in probe</option>
+          <option value="s30PerHit">S30 / irreversible protein hit</option>
+          <option value="daPerATP">DA released / ATP spent</option>
+          <option value="contrast_ampa30">S30 &middot; retained AMPA contrast (pp)</option>
+          <option value="d1ContrastMs">Local D1 binding contrast (ms)</option>
+        </select></label>
+        <div id="storagePlot"></div>
+        <p id="storagePeak"></p>
+        <div id="storageResults" hidden>
+          <div class="row"><h3>Inspect a setting</h3><select id="storagePick" aria-label="Dopamine setting"></select></div>
+          <div class="defense-metrics" id="storageMetrics"></div>
+          <p id="storageDetail"></p>
+          <div id="storageCosts"></div>
+          <p id="storageChange"></p>
+          <div class="defense-scroll"><table><thead><tr><th>DA set</th><th>Mean mM</th><th>DA out (k)</th><th>Leak (k)</th><th>ATP (M)</th><th>Hits</th><th>S30 (pp)</th></tr></thead>
+            <tbody id="storageRows"></tbody></table></div>
+        </div>
+        <details><summary>What does an optimum mean?</summary>
+          <p>Each setting uses the same high-duty stimulation and DAT return model. S30 is the target spine's retained AMPA advantage over its strongest neighbor, in percentage points, 30 minutes after a separate 1.6 s probe. It is not information in bits.</p>
+          <p>For each probe, compare S30 to mean ATP or quinone plus DOPAL protein hits per 1.6 s cycle over the final 64 s. The refill estimate adds the minimum pumping work to restore depleted DA and protons. The table shows totals over those 64 s across eight terminals. k = thousands; M = millions.</p>
+          <p>Mean mM assumes a 40 nm inner diameter. Wear, costs and permeability are illustrative. A grid edge, a plateau or an unattainable ceiling is not evidence of a biological optimum. <a href="sources/pathway.md" target="_blank" rel="noopener">Methods and assumptions</a></p>
+        </details>
+      </div>
+    </article>
+    <article id="noiseLab" hidden>
+      <div>
+        <div class="row"><button class="primary" id="runNoise">Run ensemble</button><button id="saveNoise" disabled>CSV</button></div>
+        <progress id="noiseProgress" max="1" hidden aria-label="Matched simulations"></progress>
+        <p role="status" id="noiseStatus"></p>
+        <fieldset id="noiseFields">
+          <label>Matched terminals per activity<select id="noiseTrials">
+            <option>64</option><option>256</option><option>1024</option><option>2048</option>
+          </select></label>
+          <label>Exposure<select id="noiseTime"><option value="300">5 minutes</option><option value="64">64 seconds</option>
+            <option value="3600">1 hour</option><option value="14400">4 hours</option></select></label>
+          <label>Allocation<select id="noiseArm"></select></label>
+          <label>MAO route<select id="noiseRoute"><option value="peroxide">Peroxide</option><option value="shuttle">Electron shuttle</option></select></label>
+          <label>NQO1 availability<select id="noiseCopies"><option value="0">Fixed activity</option>
+            <option value="1">Poisson &middot; 1 WT site on average</option><option value="10">Poisson &middot; 10 WT sites</option>
+            <option value="100">Poisson &middot; 100 WT sites</option></select></label>
+          <label>DAQ source<select id="noiseSource"><option value=".6">60% mitochondrial surface</option>
+            <option value="0">Uniform</option><option value="-.6">60% cell membrane</option></select></label>
+          <label>Reaction seed<input id="noiseSeed" type="number" min="0" max="4294967295" required value="187"></label>
+        </fieldset>
+        <p id="noisePlan"></p>
+        <details><summary>What varies?</summary>
+          <p>Each terminal gets a new series of whole molecules. The three NQO1 levels share that series, not the outcomes. Optional Poisson site counts vary between terminals at fixed expected capacity.</p>
+          <p>Matrix reactions, radial quinone capture and GPX4 hits are stochastic. Supply, energy and the surrounding cytosol follow one continuous WT replay. These isolated trials do not change the live cell.</p>
+          <p>Activity fractions and site counts are scenarios, not genotype measurements. <a href="sources/pathway.md" target="_blank" rel="noopener">Method &amp; limits</a></p>
+        </details>
+      </div>
+      <div id="noiseView">
+        <div class="row"><h3>Quinone adducts per terminal</h3><small id="noiseBadge"></small></div>
+        <p id="noiseLead">Compare WT, partial and severe P187S-like activity under identical exposure. The first preview runs locally.</p>
+        <div id="noiseResults" hidden>
+          <div id="noiseDistribution"></div>
+          <div id="noiseTail"></div>
+          <p id="noiseContrast"></p>
+          <div class="row" id="noiseFind"><h3>Single terminal</h3><button id="noiseTurn">Find NQO1 turn</button>
+            <button id="noiseExtreme">Inspect highest burden</button></div>
+          <div id="noisePick">
+            <label>Activity<select id="noiseHolo"><option value="1">100% WT</option><option value=".4">40% partial</option><option value=".05">5% severe</option></select></label>
+            <label>Terminal<select id="noiseTrial"></select></label>
+            <label>Trace<select id="noiseMetric"><option value="ss">Matrix GSSG</option><option value="g">Matrix GSH</option>
+              <option value="h">Matrix peroxide</option><option value="mp">Matrix NADPH</option>
+              <option value="quinone">Quinone adducts</option><option value="nqo">NQO1 turns</option>
+              <option value="unrepaired">Unreplaced GPX4 hits</option></select></label>
+          </div>
+          <div id="noisePlot"></div>
+          <div class="row" id="noiseScrub">
+            <input id="noiseWindow" type="range" aria-label="Start of 30 second trace" value="0" min="0" step="1">
+            <button id="saveNoiseTrace" disabled>Trace CSV</button>
+          </div>
+          <p id="noiseReadout"></p>
+          <h3>Protection &amp; turnover</h3>
+          <div id="noiseRisk"></div>
+          <p id="noiseFoot"></p>
+        </div>
+      </div>
+    </article>
+    <article id="profileLab" hidden>
+      <div>
+        <div class="row"><button class="primary" id="runProfiles">Run profiles</button><button id="saveProfiles" disabled>CSV</button></div>
+        <progress id="profileProgress" max="1" hidden aria-label="Profile comparison"></progress>
+        <p id="profileStatus" role="status"></p>
+        <fieldset id="profileFields">
+          <label>Persistent differences<select id="profileDesign">
+            <option value="independent">Independent traits</option><option value="uniform">Identical terminals</option>
+            <option value="aligned">Aligned vulnerability</option></select></label>
+          <label>Profiles<select id="profileCount"><option>8</option><option>16</option><option>24</option><option>48</option></select></label>
+          <label>Exposure<select id="profileTime"><option value="64">64 seconds &middot; preview</option><option value="300">5 minutes</option>
+            <option value="3600">1 hour</option><option value="14400">4 hours</option></select></label>
+          <label>Trait spread<select id="profileSpread"><option value="1">Full range</option><option value=".5">Half range</option></select></label>
+          <label>Hold at reference<select id="profileHold">
+            <option value="none">No group held</option><option value="mitochondria">Mitochondria</option>
+            <option value="storage">VMAT2 and vesicle leak</option><option value="nqo">NQO1 background</option>
+            <option value="matrix">Matrix GSH and NADPH</option><option value="repair">Replacement and delivery</option>
+            <option value="astrocyte">Astrocyte support</option></select></label>
+          <label>MAO route<select id="profileRoute"><option value="peroxide">Peroxide</option><option value="shuttle">Electron shuttle</option></select></label>
+          <label>Seed<input id="profileSeed" type="number" min="0" max="4294967295" required value="187"></label>
+        </fieldset>
+        <p id="profilePlan"></p>
+        <details><summary>What is paired?</summary>
+          <p>Each profile keeps 13 traits across two independent molecular histories. Replay each history at WT, 40% and 5% NQO1 with damage feedback off and on. Only the input from neighboring terminals is fixed.</p>
+          <p>Independent and aligned cohorts have identical trait ranges. Alignment puts all unfavorable ranks together as a stress test. Hold one group at reference and rerun with the same seed and profile count to isolate its contribution.</p>
+          <p>Feedback off still counts damage and pays expected repair costs, but injury cannot impair function. Synthetic traits and NQO1 fractions are not genotype measurements. <a href="sources/pathway.md" target="_blank" rel="noopener">Model assumptions</a></p>
+        </details>
+      </div>
+      <div id="profileView">
+        <div class="row"><h3>Does vulnerability repeat?</h3><small id="profileBadge"></small></div>
+        <p id="profileLead">Two molecular histories per profile separate persistent differences from reaction noise.</p>
+        <div id="profileResults" hidden>
+          <div id="profilePicks">
+            <label>NQO1 activity<select id="profileHolo"><option value=".05">5% severe</option><option value=".4">40% partial</option><option value="1">WT reference</option></select></label>
+            <label>Damage feedback<select id="profileFeedback"><option value="1">On</option><option value="0">Off</option></select></label>
+            <label>Inspect profile<select id="profileInspect"></select></label>
+          </div>
+          <div id="profileOverview">
+            <div id="profilePlot"></div>
+            <div id="profileStats"></div>
+          </div>
+          <p id="profileNote"></p>
+          <div id="profileTable"></div>
+          <p id="profileEffect"></p>
+          <div class="row"><h3 id="profileName">Profile</h3><button id="profileWorst">Highest mean burden</button></div>
+          <div id="profileTraits"></div>
+          <div class="row"><select id="profileMetric" aria-label="Profile history">
+            <option value="hits">Quinone adducts</option><option value="atp">ATP (&micro;M)</option><option value="gpx4">GPX4 remaining (%)</option>
+            <option value="respiration">Respiratory function (%)</option><option value="gsh">Matrix GSH molecules</option>
+            <option value="nadph">Matrix NADPH molecules</option><option value="sent">Released DA molecules</option>
+          </select><button id="saveProfileTrace">History CSV</button></div>
+          <div id="profileHistory"></div>
+          <p id="profileKey"><b>Repeat 1</b> and <strong>repeat 2</strong> &middot; solid: feedback on, dashed: off. Samples, not event times.</p>
+          <p id="profileFoot"></p>
+        </div>
       </div>
     </article>
   </dialog>

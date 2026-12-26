@@ -1187,12 +1187,18 @@ for (const event of ["input", "change", "click", "pointerdown", "keydown"]) {
   }, true);
 }
 window.addEventListener("resize", () => { Acceleration.flush(); render(); });
-const startCircuit = ["#circuit", "#pulse", "#defense"].includes(location.hash) || (!location.hash && Anatomy.synthetic);
+const startCircuit = ["#circuit", "#pulse", "#defense", "#noise", "#profiles", "#containment", "#lumens", "#pores", "#waveforms"].includes(location.hash) || (!location.hash && Anatomy.synthetic);
 load("D1", "balanced", ["#l3", "#trials"].includes(location.hash) ? "l3" : location.hash === "#reference" ? "" :
   startCircuit ? "circuit" : "msn");
 tab(location.hash === "#vmat2" ? "vesicles" : startCircuit ? "circuit" : "inputs");
 if (location.hash === "#pulse") PulsePanel.open();
 if (location.hash === "#defense") DefensePanel.open();
+if (location.hash === "#noise") DefensePanel.open(true);
+if (location.hash === "#profiles") DefensePanel.open("profiles");
+if (location.hash === "#containment") DefensePanel.open("storage");
+if (location.hash === "#lumens") DefensePanel.open("lumens");
+if (location.hash === "#pores") DefensePanel.open("pores");
+if (location.hash === "#waveforms") DefensePanel.open("waveforms");
 if (location.hash === "#trials") {
   chooseProbe(76);
   TrialPanel.open(true);

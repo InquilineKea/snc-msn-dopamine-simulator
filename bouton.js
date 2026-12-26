@@ -47,13 +47,26 @@ function create(p) {
     nqo:0,cycle:0,gr:0,replenished:0,generated:0,spent:0,loaded:0,peakQ:0,
     minATP:2500,peakCyt:0,keff:0,mitoDamage:0,pmca:0,ncx:0,serca:0,apCost:0,
     datCost:0,pumpCost:0,maintenance:0,gshCost:0 };
-  a.initial = carbon(a);
+  if(p.storage) {
+    a.store=p.storage.create();
+    a.ves=a.store.initial;
+  }
+  a.initial=carbon(a);
   if(p.defense) a.net=defense.create(a,p);
   a.roundoff = Object.fromEntries(Object.keys(a).map(k=>[k,0]));
   return a;
 }
 function release(a) {
-  const q = packet * Math.min(1,a.ves/capacity);
+  let q;
+  if(a.store?.fuse) q=a.store.fuse(a.ca);
+  else if(a.store) {
+    const s=a.store, fraction=(1-.4*s.old)/s.count;
+    q=a.ves*units*fraction;
+    const vented=s.h*fraction;
+    s.h-=vented; s.vented+=vented; s.attempts++;
+    const worn=(1-s.old)*s.wear/s.count;
+    s.worn+=worn; s.old+=worn;
+  } else q=packet*Math.min(1,a.ves/capacity);
   add(a,"ves",-q/units);
   add(a,"sent",q);
   return q;
@@ -109,17 +122,27 @@ function step(a,p,dt,uptake=0,ap=0) {
   returnDAT(a,uptake);
   const made=.0075*scale*p.th*dt/(1+a.cyt/rates.kiCda);
   add(a,"cyt",made); add(a,"produced",made);
-  const leak=a.ves*frac(rates.kout*dt);
+  const store=a.store;
+  const leak=store?p.storage.prepare(a,dt,rates.kout):a.ves*frac(rates.kout*(p.vesicleLeak??1)*dt);
   add(a,"ves",-leak); add(a,"cyt",leak);
-  const injury=p.damage ? a.dD/(100+a.dD) : 0;
-  const gradient=sat(a.atp,250);
-  // Solve L = dt * Vmax * (C-L)/(Km+C-L) at the post-pump concentration.
-  // Clipping an explicit flux to C otherwise drains every last molecule at
-  // coarse steps and makes oxidation spuriously disappear.
-  const maxLoad=dt*scale*rates.vmaxMAT*p.vmat*gradient*(1-.5*injury)*
-    Math.min(1,(capacity-a.ves)/(.2*capacity));
-  const b=a.cyt+rates.kMAT+maxLoad;
-  const loaded=Math.min(capacity-a.ves,2*maxLoad*a.cyt/(b+Math.sqrt(b*b-4*maxLoad*a.cyt)));
+  const burden=p.sampledDopal??a.dD;
+  const injury=p.damage ? burden/(100+burden) : 0;
+  let loaded;
+  if(store?.load) {
+    loaded=store.load(a.cyt,dt*scale*rates.vmaxMAT*p.vmat*(1-.5*injury),rates.kMAT);
+  } else {
+    const gradient=store?store.h/store.buffer:sat(a.atp,250);
+    const limit=store?store.ceiling:capacity;
+    // Solve L = dt * Vmax * (C-L)/(Km+C-L) at the post-pump concentration.
+    // Clipping an explicit flux to C otherwise drains every last molecule at
+    // coarse steps and makes oxidation spuriously disappear.
+    const maxLoad=dt*scale*rates.vmaxMAT*p.vmat*gradient*(1-.5*injury)*
+      Math.min(1,(limit-a.ves)/(.2*limit));
+    const b=a.cyt+rates.kMAT+maxLoad;
+    loaded=Math.min(limit-a.ves,store?store.h/2:Infinity,
+      2*maxLoad*a.cyt/(b+Math.sqrt(b*b-4*maxLoad*a.cyt)));
+    if(store) store.h-=2*loaded;
+  }
   add(a,"cyt",-loaded); add(a,"ves",loaded); a.loaded+=loaded;
   const mao=Math.min(a.cyt,dt*scale*(rates.vmaxMAOA*sat(a.cyt,rates.kMAOA)+rates.vmaxMAOB*sat(a.cyt,rates.kMAOB)));
   add(a,"cyt",-mao); a.dopal+=mao;
@@ -136,7 +159,7 @@ function step(a,p,dt,uptake=0,ap=0) {
   a.ca-=clearedCa;
   const pmca=.50*clearedCa, ncx=.25*clearedCa, serca=.25*clearedCa/2;
   const spike=2*ap, dat=uptake/units*(2/3);
-  const pump=(2*loaded+p.leakH*p.vmat*dt)/2.5;
+  const pump=store?store.stepATP:(2*loaded+p.leakH*p.vmat*dt)/2.5;
   const defenseCost=dt*(p.thiol+p.wt)*(a.net?p.defense.total/100:1);
   const maintenance=dt*(3+p.vmat+p.aldh)+defenseCost;
   let generation,quality=0;

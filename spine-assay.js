@@ -51,7 +51,49 @@ function makeSpineAssay(M,T,spines) {
     return {pka,camk,gate,ampa:site.efficacy*100,ampa10:ten.ampa,ampa30:thirty.ampa,
       tag:z.memory?.tag??0,scaffold10:ten.scaffold,scaffold30:thirty.scaffold};
   }
-  return {replay,readout};
+  // Isolated receptor-family challenges on the same MSN calcium input.
+  // Only the D1 assay has a calibrated-in-model tag/capture pathway.
+  function waveform(input,receptor,tagAt,occupancy,persistent=false,trace=null) {
+    const site=structuredClone(input.site),z=site.mol,u=z.local;
+    const direct=receptor.id==="D1" || receptor.id==="D5";
+    const p={...input.p,type:direct?"D1":"D2",a2a:direct?0:1,
+      d1:direct?receptor.gain:0,d2:direct?0:receptor.gain};
+    const sim={p,target:0,c:{sites:[site]},pathway:{field:{local:receptor.bath}},kineticD1:direct};
+    if(!persistent) delete z.memory;
+    else z.memory.restingD1=receptor.rest;
+    for(let j=0;j<10000;j++) T.signaling(sim,receptor.rest);
+    let drive=0,gate=0,camp=0,pka=0,t34=0;
+    const calcium=input.traces[1],start=1200;
+    for(let t=0;t<6000;t++) {
+      const i=t-start;
+      site.calcium=tagAt===null?0:calcium[i-tagAt]??0;
+      z.caSum+=site.calcium/(.08+site.calcium);
+      let bound=occupancy?.[i]??receptor.rest;
+      if(occupancy && i>=occupancy.length)
+        bound+=(occupancy.at(-1)-receptor.rest)*Math.exp(-(i-occupancy.length+1)*receptor.offBath*.001);
+      T.signaling(sim,bound);
+      if(persistent) drive+=spines.coincidence(z);
+      camp+=u.camp*.001; pka+=u.pka*.001; t34+=u.t34*.001;
+      if(trace && i>=0 && i<1600) trace.push({ms:i+1,calcium:site.calcium,ac1:u.ac1,camp:u.camp,
+        pka:u.pka,t34:u.t34,t75:u.t75,ampa:100*site.efficacy});
+      if(t%10===9) {
+        // Average coincidence over the whole trafficking interval; sampling
+        // only its last millisecond aliases a short pulse to the clock phase.
+        spines.step(z,p,z.caSum/10,0,u.pp1,1,1,1,1,drive/10);
+        spines.apply(site);
+        gate+=drive*.001; drive=0;
+      }
+    }
+    const result={camp,pka,t34,gate};
+    if(persistent) {
+      const {site:end,snapshots:[ten,thirty]}=T.recovery(sim,receptor.bath);
+      const m=end.mol.memory;
+      if(!(Math.abs(m.made-m.lost-m.protein-m.scaffold)<1e-9)) throw Error("Waveform capture imbalance");
+      Object.assign(result,{ampa10:ten.ampa,ampa30:thirty.ampa,scaffold30:thirty.scaffold});
+    }
+    return result;
+  }
+  return {replay,readout,waveform};
 }
 const SpineAssay=typeof module==="undefined"?makeSpineAssay(Striatum,PulseTrace,SpineDynamics):
   makeSpineAssay(require("./model.js"),require("./pulse-trace.js"),require("./spine-dynamics.js"));

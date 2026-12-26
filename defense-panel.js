@@ -37,11 +37,28 @@ const DefensePanel=(()=>{
           const pulse=makePulseTrace(model,pathway,SpineDynamics,data.path,field);
           const defense=makeTerminalDefense(),bouton=makeBouton(data.path.rates,chem,defense);
           const tissue=makeStriatalField(bouton);
-          const assay=makeDefenseAssay(bouton,tissue,makeBurstProtocol(bouton,tissue),
-            defense,makeSpineAssay(model,pulse,SpineDynamics));
-          ctx={assay,context:assay.setup()};
+          const protocol=makeBurstProtocol(bouton,tissue);
+          const spines=makeSpineAssay(model,pulse,SpineDynamics);
+          const assay=makeDefenseAssay(bouton,tissue,protocol,defense,spines);
+          const lumen=makeVesicleLumen(bouton,protocol,tissue,assay);
+          const pore=makePoreMobilization(bouton,lumen,assay);
+          if(data.wave) {
+            const waves=makeWaveformAssay(bouton,tissue,protocol,pore,spines);
+            const options=waves.settings(data.job);
+            const shapes=waves.sources(options,progress=>self.postMessage({progress:progress*.45}));
+            self.postMessage({progress:.45});
+            const input=spines.replay();
+            const pair=waves.run(options,input,shapes,progress=>self.postMessage({progress:.55+.45*progress}),true);
+            return self.postMessage({pair});
+          }
+          ctx={assay,context:assay.setup(data.lumen || data.pore?10:20),
+            storage:makeVesicleAssay(bouton,protocol,tissue,assay),lumen,pore};
         }
-        const row=ctx.assay.run(data.job,ctx.context,progress=>self.postMessage({progress}));
+        const report=progress=>self.postMessage({progress});
+        if(data.pore) return self.postMessage(ctx.pore.run(data.job,ctx.context,report,true));
+        if(data.lumen) return self.postMessage(ctx.lumen.run(data.job,ctx.context,report));
+        const row=data.settingDA?ctx.storage.run(data.job,data.settingDA,ctx.context,report):
+          ctx.assay.run(data.job,ctx.context,report);
         self.postMessage({row});
       } catch(error) { self.postMessage({error:error.message}); }
     };
@@ -49,7 +66,8 @@ const DefensePanel=(()=>{
   function createWorker() {
     const factories=[makeActiveChannels,makeNigra,makeSpineDynamics,makeAnatomy,makeHomeostasis,makeCellSystems,
       makeSpinyCable,makeStriatum,makeRedoxKinetics,makeOxidativeDomains,makeReleaseField,makeDopaminePathway,
-      makePulseTrace,makeTerminalDefense,makeBouton,makeStriatalField,makeDefenseAssay,makeBurstProtocol,makeSpineAssay];
+      makePulseTrace,makeTerminalDefense,makeBouton,makeStriatalField,makeDefenseAssay,makeBurstProtocol,makeSpineAssay,
+      makeVesicleAssay,makeVesicleLumen,makePoreMobilization,makeWaveformAssay];
     const url=URL.createObjectURL(new Blob([`"use strict";
       let CellTraces,NigraTrace,ActiveChannels,Nigra,SpineDynamics,Anatomy,Homeostasis,CellSystems,SpinyCable;
       ${factories.join("\n")}
@@ -150,6 +168,7 @@ const DefensePanel=(()=>{
   }
   function stop(message) {
     worker?.terminate(); worker=null;
+    lockTabs(false);
     $("defenseProgress").hidden=true;
     $("defenseFields").disabled=false;
     $("defenseStatus").textContent=message;
@@ -162,6 +181,7 @@ const DefensePanel=(()=>{
     $("defenseRows").replaceChildren(); $("defenseInspect").replaceChildren();
     $("defenseResults").hidden=$("saveDefense").disabled=true;
     $("defenseFields").disabled=true;
+    lockTabs(true);
     $("runDefense").textContent="Stop";
     $("defenseProgress").hidden=false; $("defenseProgress").value=0;
     $("defenseStatus").textContent="Generating D1 calcium and tonic controls...";
@@ -184,13 +204,24 @@ const DefensePanel=(()=>{
         path:{rates:PathwayData.rates,initial:PathwayData.initial}});
     } catch(error) { stop(error.message); }
   }
-  function open() {
+  function lockTabs(on) {
+    for(const tab of all("#defensePanel .modal-head .group button"))
+      tab.disabled=on && tab.getAttribute("aria-pressed")!=="true";
+  }
+  function open(noise=false) {
     if(running) toggle();
     $("defensePanel").showModal();
-    $("defensePanel").querySelector("article").scrollTop=0;
+    NoisePanel.show(["profiles","storage","lumens","pores","waveforms"].includes(noise)?noise:noise===true);
+    $("defenseLab").scrollTop=0;
     prepare();
   }
   function initialize() {
+    NoisePanel.initialize();
+    PopulationPanel.initialize();
+    StoragePanel.initialize(createWorker);
+    LumenPanel.initialize(createWorker);
+    PorePanel.initialize(createWorker);
+    WaveformPanel.initialize(createWorker);
     for(const [key,label] of Object.entries(D.cases)) $("defenseArm").add(new Option(`${key} / ${label}`,key));
     function sliders(items) {
       return items.map(([key,label,min=0,max=2,initial=1])=>`<label>${label}<output id="def-out-${key}"></output>
@@ -201,7 +232,15 @@ const DefensePanel=(()=>{
     $("openDefense").onclick=open;
     $("pulseDefense").onclick=()=>{ $("pulsePanel").close(); open(); };
     $("closeDefense").onclick=()=>$("defensePanel").close();
-    $("defensePanel").onclose=()=>{ if(worker) stop(`Stopped. ${rows.length} completed.`); };
+    $("defensePanel").onclose=()=>{
+      if(worker) stop(`Stopped. ${rows.length} completed.`);
+      NoisePanel.close();
+      PopulationPanel.close();
+      StoragePanel.close();
+      LumenPanel.close();
+      PorePanel.close();
+      WaveformPanel.close();
+    };
     $("defenseFields").oninput=prepare;
     $("runDefense").onclick=run;
     $("saveDefense").onclick=()=>downloadCSV(DefenseAssay.csv(rows),"Striatum-defenses.csv");
@@ -212,5 +251,5 @@ const DefensePanel=(()=>{
       prepare();
     };
   }
-  return {initialize,open};
+  return {initialize,open,lockTabs};
 })();

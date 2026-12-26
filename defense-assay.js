@@ -83,7 +83,7 @@ function makeDefenseAssay(B,X,P,D,S) {
   }
 
   function run(options,context,progress=()=>{}) {
-    const {input,kernel,blank,dtMs}=context;
+    const {input,kernel,dtMs}=context;
     const {seconds=14400,holo=1,sourceBias=.6,...defense}=options;
     if(![1,.4,.05].includes(holo) || !(seconds>0 && seconds<=14400)) throw RangeError("Invalid exposure");
     const p=B.config(7,{defense,holo,sourceBias});
@@ -120,6 +120,13 @@ function makeDefenseAssay(B,X,P,D,S) {
       row[`${key}T90_ms`]=t90;
       row[`${key}Recovery`]=status;
     }
+    contrast(row,probe,context,progress);
+    row.perDamage=row.weightedProtein>0?row.contrast_ampa30/row.weightedProtein:null;
+    for(const [key,x] of Object.entries(row))
+      if(x!==null && typeof x!=="string" && !Number.isFinite(x)) throw Error(`Invalid ${key}`);
+    return row;
+  }
+  function contrast(row,probe,{input,blank},progress=()=>{}) {
     const deltas=probe.sensors.map((sensor,i)=>{
       progress(.85+i*.03);
       const tag=i!==1,raw=S.readout(input,tag,sensor.trace,X.tonic);
@@ -132,16 +139,12 @@ function makeDefenseAssay(B,X,P,D,S) {
     });
     for(const key of ["ampa10","ampa30","pka","camk"])
       row[`contrast_${key}`]=deltas[0][key]-Math.max(...deltas.slice(1).map(x=>x[key]));
-    row.perDamage=row.weightedProtein>0?row.contrast_ampa30/row.weightedProtein:null;
-    for(const [key,x] of Object.entries(row))
-      if(x!==null && typeof x!=="string" && !Number.isFinite(x)) throw Error(`Invalid ${key}`);
-    return row;
   }
   function csv(rows) {
     const keys=Object.keys(rows[0]);
     return [keys.join(","),...rows.map(r=>keys.map(k=>r[k]??"").join(","))].join("\r\n");
   }
-  return {events,matrix,setup,check,report,recovery,run,csv};
+  return {events,matrix,setup,check,report,recovery,contrast,run,csv};
 }
 const DefenseAssay=typeof module==="undefined"?makeDefenseAssay(Bouton,StriatalField,BurstProtocol,TerminalDefense,SpineAssay):
   makeDefenseAssay(require("./bouton.js"),require("./striatal-field.js"),require("./burst-protocol.js"),

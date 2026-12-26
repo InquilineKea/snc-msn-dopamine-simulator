@@ -115,7 +115,7 @@ function makeRedoxKinetics(domains) {
     return { proteinSites: domains.balance(s.domains), intracellular: s.domains.mean - daq,
       localFlux: s.domains.maxResidual };
   }
-  return { defaults, initialize, branches, compete, turnover, balance, fieldBalance };
+  return { defaults, initialize, branches, thiolRate, compete, turnover, balance, fieldBalance };
 }
 const RedoxKinetics = makeRedoxKinetics(typeof module === "undefined" ? OxidativeDomains : require("./oxidative-domains.js"));
 if (typeof module !== "undefined") module.exports = RedoxKinetics;

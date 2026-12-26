@@ -16,7 +16,7 @@ function makeBurstProtocol(B,X) {
     return {out,tail,bath,ambientPerSecond:grid.ambientPerSecond};
   }
 
-  function* train(p,events,seconds,dtMs,kernel,observe) {
+  function* train(p,events,seconds,dtMs,kernel,observe,observeStep) {
     const n=1600/dtMs,dt=dtMs/1000,steps=seconds*1000/dtMs;
     if(!Number.isInteger(steps) || steps<=0 || kernel.out.length!==n) throw RangeError("Mismatched exposure grid");
     const cells=X.sites.map(()=>B.create(p));
@@ -47,6 +47,7 @@ function makeBurstProtocol(B,X) {
         if(tauTotal===null && a.gsh+2*a.gssg<=a.startGsh*.5) tauTotal=(i+1)*dt;
       }
       const t=(i+1)*dtMs;
+      if(observeStep) observeStep(t,cells);
       if(observe && (t%1000===0 || t<=1000)) observe(t,cells);
       if(i%400===399) yield (i+1)/steps;
     }
