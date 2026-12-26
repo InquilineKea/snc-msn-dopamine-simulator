@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="trials.css">
   <link rel="stylesheet" href="circuit.css">
   <link rel="stylesheet" href="pulse.css">
+  <link rel="stylesheet" href="defense.css">
   <link rel="stylesheet" href="performance.css">
   <script defer src="public-cells.js"></script>
   <script defer src="channels.js"></script>
@@ -32,6 +33,13 @@
   <script defer src="redox-kinetics.js"></script>
   <script defer src="dopamine-pathway.js"></script>
   <script defer src="pulse-trace.js"></script>
+  <script defer src="terminal-defense.js"></script>
+  <script defer src="bouton.js"></script>
+  <script defer src="striatal-field.js"></script>
+  <script defer src="burst-protocol.js"></script>
+  <script defer src="spine-assay.js"></script>
+  <script defer src="defense-assay.js"></script>
+  <script defer src="defense-panel.js"></script>
   <script defer src="cell-map.js"></script>
   <script defer src="reconstruction.js"></script>
   <script defer src="neuron.js"></script>
@@ -264,6 +272,7 @@
             <button id="pairCue" class="primary">Pair + compare</button>
           </div>
           <button id="openPulse" aria-haspopup="dialog"><i data-icon="pulse"></i>Trace dopamine<span>3D &middot; Redox</span><i data-icon="arrow"></i></button>
+          <button id="openDefense" aria-haspopup="dialog"><i data-icon="bars"></i>Terminal defenses<span>GR &middot; MAO</span><i data-icon="arrow"></i></button>
           <p id="cueDescription"></p>
           <div id="pairOutcome" hidden aria-live="polite"></div>
           <details><summary>SNc neuron &amp; axon</summary>
@@ -585,6 +594,64 @@
       </details>
     </aside>
   </main>
+  <dialog id="defensePanel" aria-labelledby="defenseTitle">
+    <div class="row modal-head">
+      <div><h2 id="defenseTitle">Terminal defenses</h2><small>SNc axon &rarr; D1 spine &nbsp; / &nbsp; high duty</small></div>
+      <button id="closeDefense" class="square" aria-label="Close defense experiment"><i data-icon="x"></i></button>
+    </div>
+    <article>
+      <div>
+        <div class="row"><button class="primary" id="runDefense">Run pair</button><button id="saveDefense" disabled>CSV</button></div>
+        <progress id="defenseProgress" max="1" value="0" hidden aria-label="Defense comparison"></progress>
+        <p id="defenseStatus" role="status">Offline experiment. The live circuit stays paused.</p>
+        <fieldset id="defenseFields">
+          <label>Compare<select id="defenseMode">
+            <option value="pair">Both MAO routes</option><option value="one">One scenario</option>
+            <option value="nine">A&ndash;I &middot; one route</option><option value="all">54 &middot; all routes and activities</option>
+          </select></label>
+          <label>Conditioning<select id="defenseTime"><option value="64">64 seconds &middot; preview</option>
+            <option value="300">5 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select></label>
+          <label>Allocation<select id="defenseArm"></select></label>
+          <label>Active NQO1<select id="defenseHolo"><option value="1">100% &middot; WT reference</option>
+            <option value=".4">40% &middot; partial</option><option value=".05">5% &middot; severe reduction</option></select></label>
+          <label>MAO route<select id="defenseRoute"><option value="peroxide">Peroxide</option><option value="shuttle">Electron shuttle</option></select></label>
+          <details><summary>Location &amp; supply</summary><div id="defenseKnobs"></div></details>
+          <details><summary>Redox &amp; quality control</summary><div id="defenseRates"></div></details>
+          <button id="resetDefense">Reset settings</button>
+        </fieldset>
+        <p>Activity fractions are hypotheses, not genotype measurements. Changing GR expression changes the budget only in single or paired runs.</p>
+      </div>
+      <div id="defenseView">
+        <div class="row"><h3 id="defenseHeading">GR distribution</h3><span id="defenseBudget"></span></div>
+        <div id="defenseMap">
+          <svg viewBox="0 0 340 172" role="img" aria-label="Glutathione reductase allocation across a terminal and its mitochondrion">
+            <rect x="24" y="21" width="207" height="130" rx="65" fill="#173345" stroke="#5de2e2" stroke-dasharray="3 4"/>
+            <rect x="35" y="32" width="185" height="108" rx="54" fill="#0e1a24" stroke="#70bdce"/>
+            <path d="M89 42H164A44 44 0 0 1 164 130H89A44 44 0 0 1 89 42Z" fill="#422f23" stroke="#ffb161" stroke-width="2"/>
+            <path d="M73 46q-8 26 6 17t9-21m22 0q-6 19 6 19t9-19m23 0q-6 23 6 20t9-20M82 129q-5-21 5-22t10 23m19 0q-5-23 8-23t5 23m21 0q-7-23 7-23t9 23" fill="none" stroke="#ffb161" stroke-width="2"/>
+            <path d="M205 21h47m-28 108h28" fill="none" stroke="#7396ab"/>
+            <g text-anchor="middle" font-size="11" fill="#c2d2e0">
+              <text x="127" y="81">MATRIX</text><text x="287" y="19">NEAR</text><text x="287" y="127">BULK</text>
+              <text id="shareMatrix" x="127" y="100" font-size="17" fill="#ffb161"></text>
+              <text id="shareNear" x="287" y="38" font-size="17" fill="#5de2e2"></text>
+              <text id="shareBulk" x="287" y="146" font-size="17" fill="#69e3ac"></text>
+            </g>
+          </svg>
+          <div><b id="defenseName"></b><p id="defenseDescription"></p><small id="defenseCapacity"></small></div>
+        </div>
+        <p id="defensePlan"></p>
+        <div id="defenseResults" hidden>
+          <div class="row"><h3>Completed runs</h3><select aria-label="Inspect completed scenario" id="defenseInspect"></select></div>
+          <div class="defense-scroll"><table><thead><tr><th>Arm</th><th>NQO1</th><th>MAO</th><th>ATP/O&#8322;</th><th>Damage</th><th>S30 (pp)</th><th>S30 / damage</th></tr></thead>
+            <tbody id="defenseRows"></tbody></table></div>
+          <div id="defenseDetail"></div>
+        </div>
+        <h3>What runs</h3>
+        <p>Eight terminals replay the same release attempts with 70% initial GSH, 80% VMAT2 and 2&times; reactive iron. Conditioning uses a reduced DAT return kernel. A fresh 3D probe tests the conditioned terminals against tagged and untagged neighbors. S30 is the target advantage in retained AMPA after 30 minutes, not accumulated learning.</p>
+        <p>Peroxide directs all MAO turnover to local peroxide. Shuttle routes an assumed share to respiration instead. Damage is cumulative protein adduction weighted by assumed functional reserve, not cell loss. <a href="sources/pathway.md" target="_blank" rel="noopener">Equations, units &amp; evidence</a></p>
+      </div>
+    </article>
+  </dialog>
   <dialog id="pulsePanel" aria-labelledby="pulseTitle">
     <div class="row modal-head">
       <div><h2 id="pulseTitle">Trace dopamine</h2><small id="pulseTarget"></small></div>
@@ -598,6 +665,7 @@
         </div>
         <progress id="pulseProgress" hidden max="1" value="0"></progress>
         <p id="pulseStatus" role="status"></p>
+        <button id="pulseDefense">Compare terminal defenses &rarr;</button>
         <fieldset id="pulseFields">
           <label>Release model<select id="pulseMode">
             <option value="spatial">Quantal &middot; 3D diffusion</option>

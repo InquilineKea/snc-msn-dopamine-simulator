@@ -258,6 +258,188 @@ and equal-volume head diameter derive from geometry. Resistance assumes
 not measurements; calcium removed from the head enters shaft or extracellular
 space. Individual voxel masks and traced cell files are not included here.
 
+## Terminal defenses
+
+This is an independent D1 challenge (`#defense`), not a replacement for
+ordinary playback or the Trace dopamine arms. It uses the same local
+kinetic competition, radial DAQ and spine signaling code. The driver
+conditions eight terminals, then forks a new probe; it does **not** count
+every conditioning burst as a learned association. No fit to people,
+P187S outcomes, or dopamine-cell GR concentrations is implied.
+
+### What is constrained
+
+* [Human GSR targeting sequence](https://pubmed.ncbi.nlm.nih.gov/10708558/)
+  and [mitochondrial redox compartments](https://doi.org/10.1002/1873-3468.14485):
+  assign GR to cytosol and matrix, not a resident intermembrane space
+  (IMS) pool. Staining in [rodent SNc](https://pubmed.ncbi.nlm.nih.gov/8889919/)
+  is not a concentration map of human axonal terminals. The near pool is
+  **outside**, not inside, the mitochondrion.
+* [SLC25A39](https://www.nature.com/articles/s41586-021-04025-w) mediates
+  matrix GSH uptake; [regulated import](https://pmc.ncbi.nlm.nih.gov/articles/PMC10922821/)
+  motivates deficit dependence, not a fitted transporter law. Astrocytic
+  export and processing to neuronal precursors follow the direction of
+  [glial support](https://pmc.ncbi.nlm.nih.gov/articles/PMC12046376/).
+* [Brain mitochondrial peroxide removal](https://pmc.ncbi.nlm.nih.gov/articles/PMC2934652/)
+  and [NNT](https://pmc.ncbi.nlm.nih.gov/articles/PMC4140916/) motivate
+  independent thioredoxin/peroxiredoxin and GSH/GPx branches. No fraction of
+  peroxide disposal is fixed to a brain homogenate measurement.
+* Compare [conventional peroxide and quinone exposure in isolated
+  mitochondria](https://pubmed.ncbi.nlm.nih.gov/10461904/) with the
+  [axonal MAO electron-shuttle hypothesis](https://pmc.ncbi.nlm.nih.gov/articles/PMC7257994/).
+  This **does not** establish the electron entry site, efficiency, or fraction
+  routed in a particular cell. Cytosolic dopamine oxidation to DAQ and MAO
+  conversion to DOPAL remain different chemical paths in both scenarios.
+* [Mitochondrial adduction](https://pmc.ncbi.nlm.nih.gov/articles/PMC2759724/),
+  [GPX4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4043454/),
+  [parkin](https://pmc.ncbi.nlm.nih.gov/articles/PMC8043881/) and
+  [GCase](https://pmc.ncbi.nlm.nih.gov/articles/PMC6021018/) motivate
+  target choices. Adduction is not equivalent to inactivation and can
+  even be protective. The weights below are **sensitivity assumptions**,
+  not evidence that a particular lysosomal or matrix protein is exposed at
+  the outer membrane. Neither PD risk nor a protective intervention follows.
+* [NQO1*2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8027776/) can reduce
+  stability and catalytic activity; [nigral expression](https://doi.org/10.1016/j.neurobiolaging.2003.12.010)
+  also includes non-neuronal cells. 1, 0.40 and 0.05 scale active capacity,
+  not allele dosage. There is no assumed P187S-specific relocation of GSR.
+
+### Budget and redox bookkeeping
+
+All numerical constants in this section are illustrative unless otherwise
+noted. A assigns 100 relative protein units: GR 20, NQO1 10, GSH import
+10, matrix NADPH supply 15, cytosolic synthesis 15, matrix thioredoxin
+recycling 10, repair 20. B/C move the matrix fraction of GR from 25% to
+60%/5%; the remainder is cytosolic, 10% of that near the mitochondrion.
+D redistributes a fixed NQO1 inventory to 8:1 near:bulk density. E through
+I respectively buy five units of import, matrix supply, synthesis,
+thioredoxin recycling or repair by taxing every other class in proportion
+to its original allocation. Turnover capacities scale linearly with those
+units. This is an opportunity-cost model, not molecular weights or measured
+proteomic budgets. Only single/pair mode can change total GR expression;
+cost then changes. Other sliders are activity or environmental modifiers
+shared by the comparison, not additional protein purchases.
+
+Amounts are uM equivalents per 0.126 um^3 cytosol; divide by relative
+volume for local concentrations. The near fraction is the first 40 nm
+of the cytosolic shell by volume, remainder bulk. IMS, matrix and glial
+reservoir use 0.02, 0.10 and 0.50 reference volumes. These are effective
+volumes, not a segmentation of the display. Adjacent exchange transfers
+`(Cx-Cy)*Vx*Vy/(Vx+Vy)*(1-exp(-k*dt))` with opposite signs: 400/s bulk to
+near, 25/s near to IMS for GSH, GSSG and peroxide; 1.2/s IMS to matrix for
+peroxide only. DAQ sees separate bulk and near GSH hazards and returns any
+unfunded reaction to the originating shells. Aminochrome sees the aggregate
+cytosol. IMS GSH enters matrix at up to 0.014 uM eq/s, gated by IMS supply
+and matrix deficit. Matrix GSSG cannot drain into the cytosol.
+
+Each GPx turn spends two GSH; GR returns two per GSSG and one locally
+debited NADPH. Reference GR Vmax is 2 uM eq/s total. Irreversible thiol
+conjugation is not recovered by GR. Basal loss is local, GCL/GS synthesis
+is cytosolic and costs two ATP. The glial pool starts at 4 mM, exports
+one cysteine equivalent per GSH processed up to the import cap, and
+replenishes up to 0.05 uM eq/s at two **glial** ATP per molecule.
+This is a finite source with open substrate supply, not a full astrocyte.
+
+Separate cytosol/matrix NADPH inventories start at 100/10 uM eq;
+NADH starts at 60/70. Donor regeneration requires oxidized pool headroom.
+G6PD/PPP and IDH1 supply up to 1.5 and 0.5 uM eq/s; IDH2 and forward NNT
+up to 0.35 and 0.7. NNT spends one matrix NADH and one gradient unit per
+NADPH, dependent on polarization. A reversible metabolite shuttle moves
+redox equivalents toward equal fractional reduction (0.12/s), not free
+NADPH across the inner membrane. NQO1 splits actual two-electron turnover
+between cytosolic NADPH and available NADH in proportion to donor supply
+(relative NADH availability 0.5). TXNRD2 spends one matrix NADPH to
+regenerate one reduced thioredoxin consumed by PRX. Substrate oxidation
+and cytosolic NADH supply are open boundaries, not a closed carbon cycle
+for glucose or a kinetic TCA reconstruction.
+
+For local GSH/GSSG in molar units, `E = -240 - 61.54*(pH-7) +
+30.77*log10([GSSG]/[GSH]^2)` mV at 37 C (two protons, two electrons;
+[formal potential convention](https://doi.org/10.1074/jbc.M500095200)).
+Use fixed pH 7.2 bulk/near/IMS and 7.8 matrix for this readout only;
+DAQ kinetics retain their own pH calibration. Report the mean of local
+potentials, blank if a reactant is absent. GSSG can correspond to far
+less than one molecule per matrix. Values are deterministic ensemble
+proxies, **not** single-bouton voltage predictions.
+
+### Respiratory energy and quality control
+
+The peroxide branch sends one local peroxide equivalent per MAO turnover
+to the near pool. Shuttle diverts up to 65% by default, capped by chain
+capacity, returning the remainder to peroxide. DOPAL production occurs
+once either way. Each respiratory electron pair spends half an O2;
+matrix NADH and shuttle entry pump 10 and 6 proton equivalents respectively.
+With 4 per oxidative ATP, ideal yields correspond to 2.5 and 1.5 per
+oxygen **atom** ([P/O reference](https://doi.org/10.1016/j.bbabio.2004.09.004)).
+The second yield is a downstream-entry scenario, not a measured MAO P/O.
+`atpPerO2 = oxATP/oxygen` uses molecular O2, excludes glycolysis and
+nonrespiratory oxygen chemistry, and includes changing gradient stores.
+The gradient starts at 135 uM eq with an assumed 1 mV per uM eq conversion
+(negative inside), representing combined driving force, not electrodiffusion.
+Leak scales with polarization and lipid impairment. No explicit permeability
+transition pore, cell death threshold or reverse NNT is assumed.
+
+| Target | Half-life h | ATP per replacement | Half-function burden (uM eq) | Susceptibility low-high |
+|---|---:|---:|---:|---:|
+| Respiratory chain | 36 | 2200 | 12 | 0.5-2 |
+| Membrane lipids | 8 | 40 | 6 | 0.4-2.5 |
+| GPX4 | 18 | 800 | 4 | 0.3-3 |
+| Chaperones | 30 | 2600 | 9 | 0.6-1.8 |
+| Mitofilin | 72 | 3000 | 8 | 0.5-2.2 |
+| Parkin machinery | 24 | 1800 | 7 | 0.4-2.4 |
+| GCase | 48 | 2100 | 11 | 0.5-2.6 |
+
+Each protein hit is attributed once via the surface, other quinone or
+DOPAL columns in `terminal-defense.js` (each sums to one). Lipid damage
+arises separately through propagation competing with GSH-dependent GPX4.
+The sensitivity control jointly moves each target from 1 toward its own
+low or high bound. Function is `1/(1+(unreplaced*sensitivity/reserve)^2)`.
+Gross damage persists after replacement. `weightedProtein` sums gross
+protein hits times `10*sensitivity/reserve`, excluding lipid injury;
+`weighted` includes lipids. These arbitrary reference-equivalent units
+are not probabilities. Functional replacement does not repopulate the
+separate finite DAQ surface-trap inventory during this exposure.
+
+Turnover depends on ATP, potential, chaperones, protease and repair
+allocation. Effective costs split 10% proteolysis, 65% synthesis/import,
+25% folding. Fission/fusion exchange the resident and fragmented mass;
+a stress-dependent PINK1 state gates Parkin tagging, then GCase-dependent
+clearance, biogenesis and axonal delivery move mass through successive
+queues. Only delivery restores resident mitochondrial targets. These
+are expected mass fractions, not tracking individual organelles. `qualityATP`
+includes these processes. `defenseATP` is separate: basal protein upkeep
+scaled by the budget plus neuronal GSH synthesis. NADPH is tracked in
+its own currency, not assigned a second arbitrary ATP cost. `astroATP`
+is not charged to the bouton.
+
+### Exposure and readout
+
+The high-duty driver repeats 13 synthetic arrivals per 1.6 s (seed 42,
+6% fusion per site, eight sites, four realized fusions per cycle),
+rotating site identities by periodic symmetry. A 20 ms conditioning
+step uses the 3D single-packet DAT return kernel, with the unresolved
+tail left outside. This approximation omits nonlinear competition between
+overlapping packets. Inside each terminal, 20 DAQ shells are updated on
+every conditioning step. Start at 70% GSH, 80% VMAT2 and 2x iron. The
+input is fixed, not a prediction of how an injured soma would fire.
+
+At the endpoint, use the actual conditioned pools with fresh extracellular
+tonic background (10.2 nM), a 20 um periodic field, 1 um mesh, 1 ms clock
+and analytic first millisecond at each release. No conditioning tail is
+transferred to this separate challenge. For the target bouton compare
+cytosol and matrix NADPH to a silent copy. t90 runs from the largest
+deficit until the difference stays within 10% of its magnitude for the
+rest of 120 s. No deficit or right-censoring is flagged, never zero-filled.
+After 1.6 s there is no further drive or uptake in either recovery fork.
+
+Match a single D1 calcium replay at all tagged locations and subtract
+tonic-only controls separately for tagged and untagged spines. S30 is
+target minus the largest neighbor change (untagged at 0.6 um, tagged
+at 2, 4 and 8 um) after 30 min washout. `perDamage` divides that percentage
+point contrast by mean per-bouton conditioning `weightedProtein`. This
+is **one subsequent probe**, not accumulated learning or mutual information.
+Do not compare different exposure lengths as equal opportunities or
+transfer an AMPA magnitude between generated and research anatomy.
+
 ## Dopamine Lab license
 
 MIT License

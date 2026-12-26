@@ -2,7 +2,7 @@
 
 // Radial finite volumes for a mitochondrion-containing bouton. Concentrations
 // are local uM; integrals are uM equivalents in the caller's cytosolic volume.
-const OxidativeDomains = (() => {
+function makeOxidativeDomains() {
   const inner = 0.15, outer = 0.35, volume = outer ** 3 - inner ** 3;
   const defaults = { microdomains: false, shells: 20, dq: 206, sourceBias: 0.6,
     surfaceFraction: 0.25, nqoNear: 1, proteinSites: 100 };
@@ -41,7 +41,11 @@ const OxidativeDomains = (() => {
     const inside = formed * Math.max(0, o.sourceBias);
     const outside = formed * Math.max(0, -o.sourceBias);
     const uniform = formed * (1 - Math.abs(o.sourceBias));
-    const other = b.g + b.cys + b.asc + b.cyclize + (b.protein - thiol);
+    const other = b.cys + b.asc + b.cyclize + (b.protein - thiol);
+    const net = s.net, bulk = net?.pools[0], nearPool = net?.pools[1];
+    const gRate = s.gsh ? b.g / s.gsh : 0;
+    const gBulk = net ? gRate * bulk.g / bulk.v : b.g;
+    const gNear = net ? gRate * nearPool.g / nearPool.v : b.g;
     const perSite = thiol / 100;
     // Eliminate the inner face using F = source - k_surface * Q_face
     // and the half-cell diffusion resistance. Only the net flux enters cell 0.
@@ -54,7 +58,7 @@ const OxidativeDomains = (() => {
       const local = vmax * enzyme[i] / (o.kmQ + ac + o.daqAffinity * (q[i] + formed / 2));
       k += w * local;
       rate[i] = local * o.daqAffinity;
-      const loss = other + perSite * sites[i] + rate[i];
+      const loss = other + (i < m.near ? gNear : gBulk) + perSite * sites[i] + rate[i];
       const diagonal = left + w * (1 + dt * loss) + (i === 0 ? dt * surfaceRate * pass : 0);
       rhs += w * (q[i] + uniform) + (i === 0 ? inside * pass : i === n - 1 ? outside : 0);
       // Positive Schur complement of the tridiagonal backward Euler system.
@@ -71,29 +75,40 @@ const OxidativeDomains = (() => {
     const atSurface = Math.min(m.surfaceSites, dt * surfaceRate * m.surface);
     m.surfaceSites -= atSurface;
     m.surfaceAdduct += atSurface;
-    let share = 0, requested = 0, bulk = 0, near = 0, mean = 0;
+    let share = 0, nearShare = 0, requested = 0, bulkTraps = 0, near = 0, mean = 0;
     for (let i = 0; i < n; i++) {
       const exposure = dt * q[i];
       factor[i] = exposure;
       share += weight[i] * exposure;
+      if (i < m.near) nearShare += weight[i] * exposure;
       const reduction = Math.min(vmax * enzyme[i] * dt, rate[i] * exposure);
       requested += weight[i] * reduction;
       if (i < m.near) near += weight[i] * reduction;
       const trap = perSite * sites[i] * exposure, bound = Math.min(sites[i], trap);
       sites[i] -= bound;
-      bulk += weight[i] * bound;
+      bulkTraps += weight[i] * bound;
       // A reactant cannot disappear when a frozen hazard exhausts its donor.
       q[i] += (trap - bound) + (rate[i] * exposure - reduction);
       rate[i] = reduction;
     }
-    m.bulkAdduct += bulk;
+    m.bulkAdduct += bulkTraps;
     const reducedQ = Math.min(nadph, requested);
     const unfunded = requested ? 1 - reducedQ / requested : 0;
-    const gsDA = Math.min(s.gsh, share * b.g), cys = Math.min(s.freeCys, share * b.cys);
-    const returned = share ? (share * b.g - gsDA + (share * b.cys - cys)) / share : 0;
+    let gsDA = Math.min(s.gsh, share * b.g);
+    const cys = Math.min(s.freeCys, share * b.cys);
+    let returnNear = 0, returnBulk = 0;
+    if (net) {
+      const farShare = share - nearShare;
+      net.nearUsed = Math.min(nearPool.g, nearShare * gNear);
+      net.bulkUsed = Math.min(bulk.g, farShare * gBulk);
+      gsDA = net.nearUsed + net.bulkUsed;
+      if (nearShare) returnNear = (nearShare * gNear - net.nearUsed) / nearShare;
+      if (farShare) returnBulk = (farShare * gBulk - net.bulkUsed) / farShare;
+    } else if (share) returnNear = returnBulk = (share * b.g - gsDA) / share;
+    const returned = share ? (share * b.cys - cys) / share : 0;
     q[0] += (dt * surfaceRate * m.surface - atSurface) / weight[0];
     for (let i = 0; i < n; i++) {
-      q[i] += unfunded * rate[i] + returned * factor[i];
+      q[i] += unfunded * rate[i] + (returned + (i < m.near ? returnNear : returnBulk)) * factor[i];
       if (!(q[i] >= 0 && Number.isFinite(q[i]))) throw Error("Invalid DAQ shell");
       mean += weight[i] * q[i];
     }
@@ -104,7 +119,7 @@ const OxidativeDomains = (() => {
     m.meanArea += dt * mean;
     m.mean = mean;
     m.steps++;
-    const protein = bulk + atSurface + (b.protein - thiol) * share;
+    const protein = bulkTraps + atSurface + (b.protein - thiol) * share;
     const residual = old + formed - mean - gsDA - cys - reducedQ - protein - share * (b.asc + b.cyclize);
     m.maxResidual = Math.max(m.maxResidual, Math.abs(residual));
     return { k, kQ: share ? reducedQ / share : k * o.daqAffinity, share, gsDA, cys, reducedQ, protein };
@@ -116,5 +131,6 @@ const OxidativeDomains = (() => {
     return sites - m.initialSites;
   }
   return { defaults, inner, outer, create, solve, balance };
-})();
+}
+const OxidativeDomains = makeOxidativeDomains();
 if (typeof module !== "undefined") module.exports = OxidativeDomains;

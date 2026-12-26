@@ -2,7 +2,7 @@
 
 // Shared by Trace dopamine and the spatial pilot. Amounts are uM in the
 // caller's reference compartment. DA transfers remain in the caller's ledger.
-const RedoxKinetics = ((domains) => {
+function makeRedoxKinetics(domains) {
   const defaults = { ...domains.defaults, competition: "qc", ph: 7.4, ascorbate: 1, gst: 1,
     turnoverHours: 13, cysteine: 50, kmGcl: 200, gcl: 1, cys: 1, cysteineCap: 0.055,
     cyclization: 0.15, reoxidation: 0.03, rearrange: 0.06 / 60, vmaxQ: 0.2,
@@ -116,5 +116,6 @@ const RedoxKinetics = ((domains) => {
       localFlux: s.domains.maxResidual };
   }
   return { defaults, initialize, branches, compete, turnover, balance, fieldBalance };
-})(typeof module === "undefined" ? OxidativeDomains : require("./oxidative-domains.js"));
+}
+const RedoxKinetics = makeRedoxKinetics(typeof module === "undefined" ? OxidativeDomains : require("./oxidative-domains.js"));
 if (typeof module !== "undefined") module.exports = RedoxKinetics;

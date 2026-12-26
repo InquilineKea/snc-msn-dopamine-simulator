@@ -15,6 +15,11 @@ the mitochondrion. Run the same seed with **Uniform source & finite traps**
 for a matched control. Scrub the paired trace and move the radial probe.
 See [pathway sources and limits](sources/pathway.md).
 
+In [Terminal defenses](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#defense),
+compare GR location, mitochondrial repair and two MAO assumptions. Run a
+short pair first or compare all 54 matched scenarios. Results are calculated
+locally; the four-hour condition is computationally intensive.
+
 This public edition uses procedurally generated neurons and spine positions, not
 specimen reconstructions. The SNc inward pacemaker drive defaults to 0.6x for
 this geometry. L3 rest and threshold are model assumptions. All experiment

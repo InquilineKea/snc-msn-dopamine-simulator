@@ -1,0 +1,51 @@
+#openDefense, #pulseDefense {
+  display: flex; width: 100%; margin: 10px 0; padding: 0 10px;
+  background: linear-gradient(105deg,#233934,#122636); color: var(--green); border-color: #365b59
+}
+#openDefense span { margin-left: auto; font: 11px var(--mono); color: #b4dace }
+#openDefense:hover, #pulseDefense:hover { border-color: var(--green) }
+#defensePanel { width: min(1140px,96vw); max-width: none; max-height: 94dvh }
+#defensePanel .modal-head { background: linear-gradient(115deg,#193434,#121c2a); padding: 14px 20px }
+#defensePanel small { font: 12px var(--mono); color: #a8d4cd }
+#defensePanel article {
+  display: grid; grid-template-columns: minmax(226px,26%) minmax(0,1fr); gap: 22px;
+  padding: 20px; scrollbar-gutter: stable; overflow: auto
+}
+#defensePanel article > div, #defenseFields { min-width: 0 }
+#defenseFields { padding: 0; margin: 0; border: 0 }
+#defensePanel label { display: block; color: #bacbde; margin: 10px 0; font-size: 12px; --color: var(--green) }
+#defensePanel select { display: block; margin-top: 3px; appearance: auto; padding: 0 6px; font-size: 12px; min-height: 32px }
+#defensePanel output { color: var(--green); float: right; font: 12px var(--mono) }
+#defensePanel :disabled:not(fieldset) { opacity: .55; cursor: default }
+#defensePanel summary { padding: 10px 0 }
+#defensePanel p { font-size: 12px; color: #b0c2d6; line-height: 1.6; overflow-wrap: anywhere }
+#defensePanel #defenseStatus { color: var(--green) }
+#defenseProgress { width: 100%; accent-color: var(--green); margin-top: 12px }
+#defensePanel .row h3 { margin: 6px 0 9px }
+#defensePanel #defenseInspect { width: min(185px,54%); margin: 0 0 7px }
+#defenseBudget { font: 12px var(--mono); color: var(--green); text-align: right }
+#defenseMap {
+  display: grid; align-items: center; grid-template-columns: 52% 1fr; gap: 12px;
+  background: radial-gradient(ellipse at 25% 65%,#14334255,transparent 60%),#0a1420;
+  border: 1px solid #2d4853; border-radius: 12px; padding: 10px 20px 10px 4px
+}
+#defenseMap svg { width: 100%; display: block; font-family: var(--mono) }
+#defenseMap b { font-size: 16px }
+#defenseMap p { margin: 6px 0 }
+.defense-scroll { max-height: 245px; overflow: auto; scrollbar-width: thin }
+#defensePanel table { font: 12px var(--mono); white-space: nowrap }
+#defensePanel th { background: var(--panel); position: sticky; top: 0 }
+#defenseRows tr { cursor: pointer }
+#defenseRows tr:hover, #defenseRows tr.chosen { background: #17353a; color: var(--cyan) }
+.defense-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px }
+.defense-metrics div { background: #0b1521; border-left: 2px solid #347675; padding: 9px; color: var(--muted); font-size: 11px }
+.defense-metrics b { display: block; color: var(--text); font: 14px var(--mono); margin-top: 3px }
+@media (max-width: 840px) {
+  #defensePanel article { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 12px; scrollbar-gutter: auto }
+  #defensePanel .modal-head { padding: 10px }
+}
+@media (max-width: 560px) {
+  #defenseMap { grid-template-columns: 1fr; padding: 12px }
+  .defense-metrics { grid-template-columns: repeat(2,1fr) }
+  #defensePanel table { font-size: 11px }
+}

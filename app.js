@@ -942,6 +942,7 @@ function captureResponse(kind) {
 Instruments.initialize();
 CircuitPanel.initialize();
 PulsePanel.initialize();
+DefensePanel.initialize();
 PerformancePanel.initialize();
 setLayer("v");
 $("probeSite").onchange = () => {
@@ -1173,7 +1174,7 @@ $("plot").onclick = e => {
 $("plot").onpointerleave = () => { hover = null; graph(); };
 $("window").onchange = graph;
 document.addEventListener("keydown", e => {
-  if ($("modal").open || $("pulsePanel").open || $("perfPanel").open || !$("still").hidden) return;
+  if ($("modal").open || $("pulsePanel").open || $("defensePanel").open || $("perfPanel").open || !$("still").hidden) return;
   if (e.key === "Escape" && document.querySelector(".full")) $("expand").click();
   if (e.code === "Space" && !e.repeat && e.target === document.body) {
     e.preventDefault(); toggle();
@@ -1186,11 +1187,12 @@ for (const event of ["input", "change", "click", "pointerdown", "keydown"]) {
   }, true);
 }
 window.addEventListener("resize", () => { Acceleration.flush(); render(); });
-const startCircuit = ["#circuit", "#pulse"].includes(location.hash) || (!location.hash && Anatomy.synthetic);
+const startCircuit = ["#circuit", "#pulse", "#defense"].includes(location.hash) || (!location.hash && Anatomy.synthetic);
 load("D1", "balanced", ["#l3", "#trials"].includes(location.hash) ? "l3" : location.hash === "#reference" ? "" :
   startCircuit ? "circuit" : "msn");
 tab(location.hash === "#vmat2" ? "vesicles" : startCircuit ? "circuit" : "inputs");
 if (location.hash === "#pulse") PulsePanel.open();
+if (location.hash === "#defense") DefensePanel.open();
 if (location.hash === "#trials") {
   chooseProbe(76);
   TrialPanel.open(true);
