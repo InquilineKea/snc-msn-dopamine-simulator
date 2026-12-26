@@ -4,6 +4,15 @@
 
 Explore how a substantia nigra pars compacta (SNc) neuron releases dopamine
 and how a striatal medium spiny neuron (MSN) responds through D1 or D2 signaling.
+
+**Written with AI assistance.** The code and this README were produced by an AI
+coding assistant on 2026-12-25: 8,133 lines across 44 files arrived in the first
+commit at 17:04 local time, with two further commits at 17:29 and 18:38. The
+commit history is all under one human name and does not distinguish any
+hand-written part, so take the whole of it as assisted work unless you know
+otherwise. The human contribution was the specification and the direction. No
+result here has been independently checked; `sources/pathway.md` records which
+values are measured, calculated or assumed.
 Press **+300 pA** to stimulate the SNc
 neuron and switch between Spikes and DA. Try Pair + compare to observe changes in
 the selected spine. No installation or uploads are needed.
