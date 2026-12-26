@@ -28,11 +28,12 @@ function makeReleaseField() {
       throw RangeError("Invalid release settings");
     return o;
   }
-  function create(options, volume, concentration, arrivals = 0) {
+  function create(options, volume, concentration, arrivals = 0, bath = 0) {
     const o = settings(options);
+    if (!(bath >= 0 && concentration >= bath)) throw RangeError("Invalid background concentration");
     const f = { options: o, volume, previous: arrivals, random: o.seed, sites: [middle], time: 0,
-      events: [], fusions: 0, last: 0, local: concentration, center: concentration,
-      da: new Float64Array(count).fill(concentration), label: new Float64Array(count),
+      events: [], fusions: 0, last: 0, bath, local: concentration, center: concentration,
+      da: new Float64Array(count).fill(concentration - bath), label: new Float64Array(count),
       work: new Float64Array(count), marked: new Float64Array(count) };
     // Fixed layout. Changing the fusion seed does not move any release site.
     const layout = { random: 879 };
@@ -48,6 +49,10 @@ function makeReleaseField() {
   }
   const size = (o, store) => Math.round(o.quantum * Math.min(1, store / 81));
   const expected = (o, store, fusion) => o.sites * probability(o, fusion) * size(o, store) / molecules;
+
+  // U(B+x)-U(B) = x * slope. A matched external population maintains B;
+  // charge the modeled projection only for its incremental uptake.
+  const slope = (vmax, km, bath, excess) => vmax * km / ((km + bath) * (km + bath + excess));
 
   // Reflecting boundaries: each face contributes equal and opposite fluxes.
   // Explicit substeps keep 6 D* dt / dx^2 <= 1, including at lambda = 1.
@@ -104,7 +109,8 @@ function makeReleaseField() {
     const volume = spatial ? share : f.volume;
     for (let i = 0; i < (spatial ? count : 1); i++) {
       const c = f.da[i], tag = f.label[i];
-      const dat = sinks.vmax / (sinks.km + c), comt = sinks.comt / (sinks.kCOMT + c);
+      const dat = slope(sinks.vmax, sinks.km, f.bath, c);
+      const comt = slope(sinks.comt, sinks.kCOMT, f.bath, c);
       const total = dat + comt + sinks.loss;
       const dt = total ? -Math.expm1(-total * 0.001) / total : 0.001;
       const q = c * dt * volume, mark = tag * dt * volume;
@@ -117,15 +123,15 @@ function makeReleaseField() {
       result.taggedRemaining += f.label[i] * volume;
     }
     const probe = spatial ? middle + o.distance : 0;
-    f.center = f.da[spatial ? middle : 0];
-    f.local = f.da[probe];
+    f.center = f.bath + f.da[spatial ? middle : 0];
+    f.local = f.bath + f.da[probe];
     f.localLabel = f.label[probe];
     return result;
   }
   function slice(f) {
-    return Float32Array.from(f.da.subarray(4 * plane, 5 * plane), c => c * 1000);
+    return Float32Array.from(f.da.subarray(4 * plane, 5 * plane), c => (f.bath + c) * 1000);
   }
-  return { settings, create, defaults, expected, step, slice, side, middle, molecules };
+  return { settings, create, defaults, expected, step, slice, slope, side, middle, molecules };
 }
 
 const ReleaseField = makeReleaseField();

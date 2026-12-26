@@ -62,6 +62,22 @@
 #pulseNumbers td:last-child { color: var(--gold) }
 #pulseNumbers td:first-child { font: 12px "Segoe UI", sans-serif; color: #bdcede }
 #pulsePanel #pulseIntro p { font-size: 13px }
+#domainControls { border-block: 1px solid #27475a; margin-bottom: 12px }
+.domain-ends { display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--muted); margin: -8px 0 12px }
+#domainView {
+  background: radial-gradient(ellipse at 12% 45%, #113348, transparent 48%), #0b1827;
+  border: 1px solid #315168; border-radius: 10px; padding: 12px 16px; margin-top: 12px
+}
+#domainView .row { flex-wrap: wrap; gap: 6px }
+#domainView h3 { margin: 0; font-size: 14px }
+#domainStamp { margin-left: auto; font: 11px var(--mono); color: var(--cyan) }
+.domain-grid { display: grid; align-items: center; grid-template-columns: minmax(140px, 26%) minmax(0, 1fr); gap: 16px; margin-top: 8px }
+#domainMap, #domainPlot { position: static; width: 100%; height: auto; display: block }
+#domainPlot { margin: 6px 0 }
+.domain-stat { display: flex; justify-content: space-between; gap: 6px; color: #b2c3d6; font-size: 11px }
+.domain-stat b { display: block; margin-top: 3px; font: 16px var(--mono); color: var(--gold) }
+#pulsePanel .domain-data label, #pulsePanel #domainLegend { margin-bottom: 0 }
+#pulsePanel #domainLegend { font-size: 11px }
 @media (max-width: 820px) {
   #pulsePanel article { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 8px; scrollbar-gutter: auto }
   #pulseFields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px }
@@ -69,6 +85,13 @@
   #pulsePanel #pulseMetric { max-width: 100% }
 }
 @media (max-width: 565px) {
+  #domainView { padding: 10px }
+  #domainStamp { margin-left: 0 }
+  .domain-grid { display: block }
+  #domainMap { width: 148px; margin: 0 auto 10px }
+  #domainProbeValue { float: none; display: block; margin: 4px 0 }
+  .domain-stat { font-size: 10px }
+  .domain-stat b { font-size: 13px }
   #pulsePanel .modal-head { padding: 10px }
   #pulseTarget { font-size: 10px }
   #pulseRoute { grid-template-columns: repeat(3, minmax(0,1fr)) }

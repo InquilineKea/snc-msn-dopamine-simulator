@@ -8,8 +8,12 @@ Press **+300 pA** to stimulate the SNc
 neuron and switch between Spikes and DA. Try Pair + compare to observe changes in
 the selected spine. No installation or uploads are needed.
 
-Choose **Trace dopamine** (or open #pulse) to run four controlled trials of
-quantal release and spatial diffusion. See [pathway sources and limits](sources/pathway.md).
+Open [Trace dopamine](https://inquilinekea.github.io/snc-msn-dopamine-simulator/#pulse) to
+compare inputs and inspect dopamine quinone inside the terminal. Under
+**Oxidation & trapping**, move the source between the cell membrane and
+the mitochondrion. Run the same seed with **Uniform source & finite traps**
+for a matched control. Scrub the paired trace and move the radial probe.
+See [pathway sources and limits](sources/pathway.md).
 
 This public edition uses procedurally generated neurons and spine positions, not
 specimen reconstructions. The SNc inward pacemaker drive defaults to 0.6x for

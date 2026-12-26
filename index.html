@@ -28,6 +28,8 @@
   <script defer src="model.js"></script>
   <script defer src="sources/pathway-data.js"></script>
   <script defer src="release-field.js"></script>
+  <script defer src="oxidative-domains.js"></script>
+  <script defer src="redox-kinetics.js"></script>
   <script defer src="dopamine-pathway.js"></script>
   <script defer src="pulse-trace.js"></script>
   <script defer src="cell-map.js"></script>
@@ -261,7 +263,7 @@
             <button id="testContact">Glutamate</button>
             <button id="pairCue" class="primary">Pair + compare</button>
           </div>
-          <button id="openPulse" aria-haspopup="dialog"><i data-icon="pulse"></i>Trace dopamine<span>Quantal &middot; 3D</span><i data-icon="arrow"></i></button>
+          <button id="openPulse" aria-haspopup="dialog"><i data-icon="pulse"></i>Trace dopamine<span>3D &middot; Redox</span><i data-icon="arrow"></i></button>
           <p id="cueDescription"></p>
           <div id="pairOutcome" hidden aria-live="polite"></div>
           <details><summary>SNc neuron &amp; axon</summary>
@@ -602,7 +604,27 @@
             <option value="quantal">Quantal &middot; well mixed</option>
             <option value="mean">Continuous fusion drive</option>
           </select></label>
-          <details id="quantalOptions" open>
+          <label>Inside the terminal<select id="pulseDomains">
+            <option value="1">Oxidative microdomains</option>
+            <option value="2">Uniform source &amp; finite traps</option>
+            <option value="0">Well mixed &middot; original rates</option>
+          </select></label>
+          <details id="domainControls" open>
+            <summary>Oxidation &amp; trapping</summary>
+            <label>DAQ source <output id="domainBiasValue"></output>
+              <input type="range" id="domainBias" min="-100" max="100" step="5" value="60"></label>
+            <div class="domain-ends"><span>Cell membrane</span><span>Bulk</span><span>Mitochondrion</span></div>
+            <label>Surface protein thiols <output id="domainSitesValue"></output>
+              <input type="range" id="domainSites" min="0" max="100" step="5" value="25"></label>
+            <label>NQO1 within 40 nm <output id="domainEnzymeValue"></output>
+              <input type="range" id="domainEnzyme" min="0" max="8" step="0.25" value="1"></label>
+            <label>DAQ diffusivity (&micro;m&sup2;/s)<select id="domainD">
+              <option value="20.6">20.6 &middot; slow</option><option value="206" selected>206 &middot; reference</option>
+              <option value="2060">2,060 &middot; fast</option>
+            </select></label>
+            <p>Move the oxidation source without changing its total rate. The remaining source is uniform. Thiol and enzyme totals stay fixed. Geometry and rates are hypotheses.</p>
+          </details>
+          <details id="quantalOptions">
             <summary>Vesicles &amp; extracellular space</summary>
             <div class="pulse-pair">
               <label>Sites<select id="pulseSites"><option>1</option><option>16</option><option selected>76</option></select></label>
@@ -620,6 +642,16 @@
             <option value="best">Best / Lean rates</option>
             <option value="striatal" selected>Striatal transport / Lab</option>
           </select></label>
+          <label>Tonic DA from other axons<select id="pulseTonic">
+            <option value="0">Off &middot; isolated projection</option>
+            <option value="2.5">2.5 nM</option>
+            <option value="10.2" selected>10.2 nM &middot; rat reference</option>
+            <option value="15">15 nM</option>
+          </select></label>
+          <label id="pulseCaptureLabel">D1 protein capture<select id="pulseCapture">
+            <option value="1">Tag &amp; stabilize AMPA</option>
+            <option value="0">Off &middot; trafficking only</option>
+          </select></label>
           <label>SNc current<select id="pulseCue">
             <option value="burst">Burst (+300 pA)</option>
             <option value="dip">Pause (&minus;180 pA)</option>
@@ -635,9 +667,16 @@
           <p id="pulseGeometry"></p>
           <details>
             <summary>Enzymes &amp; oxidative damage</summary>
+            <label>Active NQO1 fraction<select id="pulseHolo">
+              <option value="variant">Use live variant &amp; FAD</option>
+              <option value="0">0% &middot; blocked</option><option value="0.02">2%</option>
+              <option value="0.05">5%</option><option value="0.15">15%</option>
+              <option value="0.40">40%</option><option value="1">100%</option>
+            </select></label>
+            <p>A fixed fraction multiplies NQO1 capacity instead of applying the live variant, FAD and NRF2 effects. These are scenarios, not genotype estimates.</p>
             <label>Quinone competition<select id="pulseCompetition">
               <option value="lab">Lab &middot; illustrative</option>
-              <option value="qc">Detox QC &middot; pH dependent</option>
+              <option value="qc" selected>Detox QC &middot; pH dependent</option>
             </select></label>
             <div id="pulseTuning"></div>
             <label>Damage &rarr; ATP<select id="pulseFeedback"><option value="1">Hypothesis on</option><option value="0">Off (track only)</option></select></label>
@@ -664,15 +703,33 @@
         </div>
         <label id="pulseScrubLabel" hidden>Inspect paired arm <output id="pulseTime"></output>
           <input id="pulseScrub" aria-label="Time sample" type="range" min="0" max="1" value="0"></label>
+        <section id="domainView" aria-labelledby="domainTitle">
+          <div class="row"><h3 id="domainTitle">Intracellular DA quinone</h3><span id="domainStamp"></span></div>
+          <div class="domain-grid">
+            <canvas id="domainMap" width="440" height="440" role="img" aria-label="Modeled DA quinone around a central mitochondrion"></canvas>
+            <div class="domain-data">
+              <div class="domain-stat">
+                <div>Surface / mean<b id="domainRatio"></b></div>
+                <div>Surface traps<b id="domainTraps"></b></div>
+                <div>Near reduction<b id="domainNear"></b></div>
+              </div>
+              <canvas id="domainPlot" width="820" height="154" role="img" aria-label="DAQ concentration from mitochondrial surface to plasma membrane"></canvas>
+              <label>From mitochondrion <output id="domainProbeValue"></output>
+                <input type="range" min="0" max="200" step="5" value="0" id="domainProbe"></label>
+            </div>
+          </div>
+          <p id="domainLegend"></p>
+        </section>
         <div id="pulseIntro">
           <h3>How does a burst change the next response?</h3>
+          <p id="pulseAssay"></p>
           <p>Compare rest, five glutamate inputs at 50 Hz, an SNc current step, and both together. Cue onset is relative to the first input. Negative means the cue comes first.</p>
           <p>Follow a label applied to new L-DOPA from trial onset. Most released dopamine may already be in vesicles. The label follows the model pools, not individual molecules.</p>
           <p>Each arm gets the same test pulse at this contact. A copy without that pulse isolates its voltage effect. The live circuit stays paused and unchanged.</p>
         </div>
         <div id="pulseResults" hidden>
           <div id="pulseNumbers"></div>
-          <p id="pulseFinding"></p><p id="pulseBalance"></p>
+          <p id="pulseRetention"></p><p id="pulseFinding"></p><p id="pulseBalance"></p>
         </div>
         <details id="pulseEvidence">
           <summary>Rate sources, Lean checks &amp; limits</summary>

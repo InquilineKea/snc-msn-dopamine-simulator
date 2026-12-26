@@ -31,7 +31,40 @@ function makeSpineDynamics() {
     r.psd += bind - unbind;
   }
 
+  // D1 trace only. Effective tag/PRP durations (120/90 min) are transferred
+  // from hippocampal capture experiments, interpreted as 95% decay times.
+  function memory() {
+    return { tag: 0, induction: 0, protein: 0, scaffold: 0, made: 0, lost: 0, restingD1: 0 };
+  }
+
+  function capture(z, p, ca, atp) {
+    const m = z.memory, u = z.local, dt = 0.01;
+    const tagDrive = ca * u.camk;
+    m.tag += (1 - m.tag) * -Math.expm1(-dt * 12 * tagDrive);
+    m.tag *= Math.exp(-dt / 2400);
+
+    // Fast coincidence is distinct from the long-lived tag. AC1 has two
+    // calcium-dependent lags; a tonic bath alone must not make new protein.
+    const d1 = Math.max(0, u.bound - m.restingD1);
+    const paired = Math.max(0, u.ac1 - 0.05 ** 4) * d1 * u.pka / (0.0001 + u.pka);
+    m.induction += (1 - m.induction) * -Math.expm1(-dt * 40 * paired);
+    m.induction *= Math.exp(-dt / 90);
+    const made = dt * atp * p.translation * m.induction / 90;
+    m.made += made;
+    m.protein += made;
+    const bound = Math.min(1 - m.scaffold, m.protein * -Math.expm1(-dt * m.tag / 120));
+    m.protein -= bound;
+    m.scaffold += bound;
+    const expired = m.protein * -Math.expm1(-dt / 1800);
+    const turnover = m.scaffold * -Math.expm1(-dt / 7200);
+    m.protein -= expired;
+    m.scaffold -= turnover;
+    m.lost += expired + turnover;
+    return m.scaffold;
+  }
+
   function step(z, p, ca, reward, pp1, atp, glua1, scaffold, arc) {
+      const stable = z.memory ? capture(z, p, ca, atp) : 0;
       const caM = ca * ca / (0.04 + ca * ca);
       z.calcineurin += 0.08 * (p.calcineurin * ca / (0.06 + ca) - z.calcineurin);
       if (z.local) {
@@ -57,14 +90,14 @@ function makeSpineDynamics() {
       const cut = (0.3 + z.cofilin) * (z.rho + 0.25 * p.age);
       z.actin = clamp(z.actin + 0.036 * (p.polymerize * grow * (1 - z.actin) - p.sever * cut * z.actin)
         + 0.002 * (0.5 - z.actin));
-      z.slots += 0.035 * (Math.min(2, p.psd95 * scaffold * (0.5 + z.actin)) - z.slots);
+      z.slots += 0.035 * (Math.min(2, p.psd95 * scaffold * (0.5 + z.actin + 0.35 * stable)) - z.slots);
 
       const bound = z.a12.psd + z.a23.psd;
       const initial = 0.4 * (z.a12.total + z.a23.total);
       const slots = Math.max(0, 2 * z.slots - bound / initial);
       const insert = p.exocytosis * p.trafficking * atp;
       const endo = p.endocytosis * arc * (1 + z.calcineurin);
-      const loss = 1 + 1.4 * z.calcineurin + 2 * Math.max(0, 1 - z.slots);
+      const loss = (1 + 1.4 * z.calcineurin + 2 * Math.max(0, 1 - z.slots)) / (1 + 0.5 * stable);
       const promotion = z.local ? paired : z.s845;
       move(z.a12, insert * glua1 * (1 + 5 * promotion), slots * (1 + 5 * paired + z.camk),
         loss / (1 + paired), endo, 1);
@@ -94,7 +127,7 @@ function makeSpineDynamics() {
       apply(s);
     }
   }
-  return { initialize, update, step, apply };
+  return { initialize, update, step, apply, memory };
 }
 const SpineDynamics = makeSpineDynamics();
 if (typeof module !== "undefined") module.exports = SpineDynamics;
