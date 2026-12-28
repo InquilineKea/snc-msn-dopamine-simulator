@@ -180,8 +180,10 @@ class Reconstruction {
     if (!small) {
       const ruler = [1, 5, 10, 20, 50, 100, 200].filter(n => n * this.scale < 100).at(-1) || 1;
       g.fillStyle = "#acc4d9"; g.font = '11px Consolas, monospace';
-      g.fillRect(22, h - 75, ruler * this.scale, 1.5);
-      g.fillText(`${ruler} \u00b5m`, 22, h - 83);
+      // On short canvases the section lens reaches the ruler, so move the ruler beside it.
+      const rx = h < 390 && h > 330 && this.gutter > 192 && view.labels && selected.depth ? 200 : 22;
+      g.fillRect(rx, h - 75, ruler * this.scale, 1.5);
+      g.fillText(`${ruler} \u00b5m`, rx, h - 83);
       g.textAlign = "right"; g.fillStyle = "#a6bcd1";
       g.fillText("Drag to rotate  /  Shift + drag to pan", w - 22, h - 68);
     }
