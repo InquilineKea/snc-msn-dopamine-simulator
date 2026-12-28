@@ -60,3 +60,7 @@ this geometry. L3 rest and threshold are model assumptions. All experiment
 results are simulated, not patient measurements or medical guidance.
 
 See [microscopy credits, licenses and protein sources](sources/evidence.md).
+
+### Guided reviewer entry
+
+The top experiment dock opens the existing circuit, VMAT2, and NQO1 workspaces and runs the corresponding documented controls only when clicked. See [guided experiments and model-evidence boundaries](review-guide.html), with separate companion [dopamine redox chemistry](https://inquilinekea.github.io/dopamine-redox-chemistry/) and [NQO1 structural rescue atlas](https://inquilinekea.github.io/nqo1-molecular-rescue-atlas-public/). The public pages distinguish models from reference anatomy and actual biochemical measurements.
