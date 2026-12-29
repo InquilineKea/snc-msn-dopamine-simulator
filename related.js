@@ -22,7 +22,7 @@
     "What the dopamine the terminal releases does to the cell that releases it."
   ],
   [
-    "https://github.com/InquilineKea/quinone-atlas#readme",
+    "https://inquilinekea.github.io/quinone-atlas/",
     "Quinone atlas",
     "The molecules dopamine turns into once it is outside the vesicle."
   ]
@@ -137,7 +137,18 @@
   }
 
   // Wait for the app to draw itself before deciding whether the page scrolls.
-  function arm() { setTimeout(go, 400); }
+  function arm() {
+    // A page that already scrolls is not a canvas app, so show the footer at
+    // once; only wait when the page still fits the window and may be drawing.
+    try {
+      if (document.body &&
+          document.documentElement.scrollHeight > window.innerHeight + 8) {
+        go();
+        return;
+      }
+    } catch (e) { /* fall through to the wait */ }
+    setTimeout(go, 400);
+  }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", arm);
   } else {
