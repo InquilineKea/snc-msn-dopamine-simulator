@@ -714,8 +714,10 @@ function focusSlider(key) {
   input.focus({ preventScroll: true });
   input.closest("label").scrollIntoView({ block: "nearest" });
 }
-function compare() {
-  const [normal, selected] = M.compareLoading(sim);
+function compare(vmatOverride) {
+  // A guided counterfactual is a separate parameter scenario, not a live intervention.
+  const trial = typeof vmatOverride === "number" ? { ...sim, p: { ...sim.p, vmat: vmatOverride } } : sim;
+  const [normal, selected] = M.compareLoading(trial);
   const row = (name, key, unit, scale = 1) => {
     const max = scale === 100 ? 1 : Math.max(normal[key], selected[key], 0.001);
     const bar = (x, color) => `<div class="bar"><i class="${color}" style="width:${100 * x[key] / max}%"></i></div>`;
@@ -723,12 +725,12 @@ function compare() {
       <span class="gold">${format(selected[key] * scale)} ${unit}</span></div>${bar(normal, "cyan")}${bar(selected, "gold")}</div>`;
   };
   $("results").innerHTML = `<h3>Matched burst test</h3>
-    <p>Two copies of your terminal run for 60 s at the current tonic drive, then receive the same +28 Hz burst for 280 ms. Only VMAT2 activity differs. This test leaves your live simulation unchanged.</p>
+    <p>Two copies of your terminal run for 60 s at the imposed terminal drive (${format(trial.p.tonic)} Hz), then receive the same +28 Hz pulse for 280 ms. Only VMAT2 activity differs; no SNc membrane integration occurs in this isolated assay. This test leaves your live simulation and its VMAT2 setting unchanged.</p>
     <div class="row"><b class="cyan">Normal: 1.00&times;</b><b class="gold">Selected: ${format(selected.vmat, 2)}&times;</b></div>
     ${row("Reserve fill", "reserve", "%", 100)}${row("Ready fill", "ready", "%", 100)}
     ${row("Cytosolic DA", "cyt", "au")}${row("DA before burst", "baseline", "nM")}${row("Peak DA rise", "rise", "nM")}
-    <p>${sim.p.vmat === 1 ? "These runs match. Choose Blocked or 2&times; activity to see the effect of changing VMAT2." :
-      "The peak rise is measured above each trial's own pre-burst level. Stores are measured just before the burst. These are simulated values, not experimental dopamine measurements."}</p>`;
+    <p>${selected.vmat === 1 ? "These runs match. Choose Blocked or 2&times; activity to see the effect of changing VMAT2." :
+      "Peak rise is computed above each trial's own pre-burst level. Stores are sampled just before the burst. These are simulated values, not experimental dopamine measurements."}</p>`;
   modal("results", "VMAT2 comparison");
 }
 function toggle() {
@@ -1070,7 +1072,7 @@ function stimulate(kind) {
   const site = map.probe >= 4 ? map.probe : kind === "eps" ? 4 : 0;
   M.fire(sim, kind, site);
   const daPlot = page === "signals" ? "signal" : page === "vesicles" ? "stores" : "da";
-  if (workspace !== "loops") selectPlot(workspace === "molecules" ? proteinPlot(molecules.key) : isDA ? daPlot : "voltage");
+  if (workspace !== "loops") selectPlot(workspace === "molecules" ? proteinPlot(molecules.key) : page === "circuit" ? "pairV" : isDA ? daPlot : "voltage");
   if (!running) advance(isDA ? 650 : 160);
   render();
   notice(({ eps: `Glutamate at ${sim.c.nodes[site].name}`, ips: `GABA at ${sim.c.nodes[site].name}`,
