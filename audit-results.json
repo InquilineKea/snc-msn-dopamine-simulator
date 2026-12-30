@@ -1,0 +1,289 @@
+{
+  "scope": "public generated-anatomy edition; independent selected numerical checks",
+  "geometry": {
+    "msn": {
+      "name": "Generated MSN",
+      "segments": 124,
+      "vertices": 941
+    },
+    "l3": {
+      "name": "Generated L3",
+      "segments": 189,
+      "vertices": 1668
+    },
+    "snc": {
+      "segments": 112
+    }
+  },
+  "clamp": [
+    {
+      "type": "D1",
+      "modelDA_nM": 25,
+      "target_pA": 334.9,
+      "sim_pA": 335,
+      "error_pA": 0.10000000000002274
+    },
+    {
+      "type": "D1",
+      "modelDA_nM": 60000,
+      "target_pA": 315.2,
+      "sim_pA": 316,
+      "error_pA": 0.8000000000000114
+    },
+    {
+      "type": "D2",
+      "modelDA_nM": 25,
+      "target_pA": 246.9,
+      "sim_pA": 247,
+      "error_pA": 0.09999999999999432
+    },
+    {
+      "type": "D2",
+      "modelDA_nM": 60000,
+      "target_pA": 264.9,
+      "sim_pA": 265,
+      "error_pA": 0.10000000000002274
+    }
+  ],
+  "legacy": [
+    {
+      "change": {},
+      "min": 0,
+      "maxFill": 0.75,
+      "minGradient": 0.7836356178521476,
+      "finalDA_nM": 24.969597088156014
+    },
+    {
+      "change": {
+        "dat": 0
+      },
+      "min": 0,
+      "maxFill": 0.7980098114630327,
+      "minGradient": 0.8,
+      "finalDA_nM": 104.14249171633726
+    },
+    {
+      "change": {
+        "vmat": 0
+      },
+      "min": 0,
+      "maxFill": 0.75,
+      "minGradient": 0.8008000000000001,
+      "finalDA_nM": 0.2024813205378102
+    },
+    {
+      "change": {
+        "pump": 0
+      },
+      "min": 0,
+      "maxFill": 0.75,
+      "minGradient": 6.733237513372981e-13,
+      "finalDA_nM": 0.663439716178577
+    },
+    {
+      "change": {
+        "nqo1": 0
+      },
+      "min": 0,
+      "maxFill": 0.75,
+      "minGradient": 0.7351911204676145,
+      "finalDA_nM": 24.867570499695614
+    },
+    {
+      "change": {
+        "stress": 2
+      },
+      "min": 0,
+      "maxFill": 0.75,
+      "minGradient": 0.5777169522615108,
+      "finalDA_nM": 24.423165757399477
+    },
+    {
+      "change": {
+        "refill": 2,
+        "leak": 0
+      },
+      "min": 0,
+      "maxFill": 0.861345444702166,
+      "minGradient": 0.7793224674230161,
+      "finalDA_nM": 28.25573081770388
+    }
+  ],
+  "ledger": [
+    {
+      "profile": "best",
+      "competition": "lab",
+      "mode": "mean",
+      "maxAbsoluteResidual": 9.458744898438454e-11,
+      "minPool": 5.743833526561236e-15,
+      "finalExtracellular_uM": 0.01381844659674448,
+      "released": 0.036682477558425665
+    },
+    {
+      "profile": "best",
+      "competition": "lab",
+      "mode": "spatial",
+      "maxAbsoluteResidual": 9.117684385273606e-11,
+      "minPool": 5.743833526561236e-15,
+      "finalExtracellular_uM": 0.020577713253344336,
+      "released": 0.1024638055524804
+    },
+    {
+      "profile": "best",
+      "competition": "qc",
+      "mode": "mean",
+      "maxAbsoluteResidual": 8.094502845779061e-11,
+      "minPool": 9.082686389114689e-16,
+      "finalExtracellular_uM": 0.013818448088639941,
+      "released": 0.036682483670467635
+    },
+    {
+      "profile": "best",
+      "competition": "qc",
+      "mode": "spatial",
+      "maxAbsoluteResidual": 8.321876521222293e-11,
+      "minPool": 9.082686389114689e-16,
+      "finalExtracellular_uM": 0.020577713253344336,
+      "released": 0.1024638055524804
+    },
+    {
+      "profile": "striatal",
+      "competition": "lab",
+      "mode": "mean",
+      "maxAbsoluteResidual": 9.094947017729282e-11,
+      "minPool": 5.743833526561236e-15,
+      "finalExtracellular_uM": 0.06376934996310325,
+      "released": 0.16754728501958926
+    },
+    {
+      "profile": "striatal",
+      "competition": "lab",
+      "mode": "spatial",
+      "maxAbsoluteResidual": 9.140421752817929e-11,
+      "minPool": 5.743833526561236e-15,
+      "finalExtracellular_uM": 0.029986589089372136,
+      "released": 0.0888101651967477
+    },
+    {
+      "profile": "striatal",
+      "competition": "qc",
+      "mode": "mean",
+      "maxAbsoluteResidual": 8.549250196665525e-11,
+      "minPool": 9.082686389114689e-16,
+      "finalExtracellular_uM": 0.06376937390731537,
+      "released": 0.1675473088260655
+    },
+    {
+      "profile": "striatal",
+      "competition": "qc",
+      "mode": "spatial",
+      "maxAbsoluteResidual": 7.980816008057445e-11,
+      "minPool": 9.082686389114689e-16,
+      "finalExtracellular_uM": 0.029986589089372136,
+      "released": 0.0888101651967477
+    }
+  ],
+  "guidedComparison": {
+    "liveUnchanged": true,
+    "referenceRise_nM": 104.54776589700842,
+    "blockedRise_nM": 0.7273165785576687
+  },
+  "invalidFieldInputs": "six rejected",
+  "releaseLattice": {
+    "cases": 12,
+    "maxAmount": 4.163336342344337e-17,
+    "maxTag": 3.469446951953614e-18
+  },
+  "pores": {
+    "cases": 54,
+    "maxResidual": 9.903160225459978e-11
+  },
+  "lumen": {
+    "cases": 108
+  },
+  "domains": {
+    "cases": 16,
+    "maxResidual": 1.1937117960769683e-10
+  },
+  "circuit": {
+    "arrivals": 9,
+    "maxRelativeIonResidual": 3.597725517575346e-15
+  },
+  "generatedSteps": [
+    {
+      "type": "D1",
+      "modelDA_nM": 25,
+      "spikes": [
+        {
+          "current_pA": 200,
+          "count": 0
+        },
+        {
+          "current_pA": 300,
+          "count": 0
+        },
+        {
+          "current_pA": 400,
+          "count": 24
+        }
+      ]
+    },
+    {
+      "type": "D1",
+      "modelDA_nM": 60000,
+      "spikes": [
+        {
+          "current_pA": 200,
+          "count": 0
+        },
+        {
+          "current_pA": 300,
+          "count": 0
+        },
+        {
+          "current_pA": 400,
+          "count": 26
+        }
+      ]
+    },
+    {
+      "type": "D2",
+      "modelDA_nM": 25,
+      "spikes": [
+        {
+          "current_pA": 200,
+          "count": 0
+        },
+        {
+          "current_pA": 300,
+          "count": 15
+        },
+        {
+          "current_pA": 400,
+          "count": 37
+        }
+      ]
+    },
+    {
+      "type": "D2",
+      "modelDA_nM": 60000,
+      "spikes": [
+        {
+          "current_pA": 200,
+          "count": 0
+        },
+        {
+          "current_pA": 300,
+          "count": 13
+        },
+        {
+          "current_pA": 400,
+          "count": 38
+        }
+      ]
+    }
+  ],
+  "sourceCheck": "Generated-MSN profiles captured in separate run before input-domain guards; core electrical equations unchanged.",
+  "runtime": "Node v24.24.0",
+  "date": "2026-12-30"
+}
