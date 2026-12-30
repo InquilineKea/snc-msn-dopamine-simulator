@@ -30,7 +30,9 @@ function makeReleaseField() {
   }
   function create(options, volume, concentration, arrivals = 0, bath = 0) {
     const o = settings(options);
-    if (!(bath >= 0 && concentration >= bath)) throw RangeError("Invalid background concentration");
+    if (!(Number.isFinite(volume) && volume > 0)) throw RangeError("Invalid extracellular volume fraction");
+    if (!(Number.isFinite(bath) && Number.isFinite(concentration) && bath >= 0 && concentration >= bath)) throw RangeError("Invalid background concentration");
+    if (!(Number.isSafeInteger(arrivals) && arrivals >= 0)) throw RangeError("Invalid arrival counter");
     const f = { options: o, volume, previous: arrivals, random: o.seed, sites: [middle], time: 0,
       events: [], fusions: 0, last: 0, bath, local: concentration, center: concentration,
       da: new Float64Array(count).fill(concentration - bath), label: new Float64Array(count),
@@ -76,6 +78,11 @@ function makeReleaseField() {
 
   function step(f, arrivals, fusion, store, labeled, sinks) {
     const o = f.options, spatial = o.mode === "spatial", share = f.volume / count;
+    if (!(Number.isSafeInteger(arrivals) && arrivals >= f.previous)) throw RangeError("Invalid arrival counter");
+    if (!(Number.isFinite(fusion) && fusion >= 0 && Number.isFinite(store) && store >= 0 && Number.isFinite(labeled) && labeled >= -1e-10 && labeled <= store + 1e-10)) throw RangeError("Invalid release inventory");
+    if (!sinks || ![sinks.vmax,sinks.comt,sinks.loss].every(x => Number.isFinite(x) && x >= 0) || ![sinks.km,sinks.kCOMT].every(x => Number.isFinite(x) && x > 0)) throw RangeError("Invalid clearance rates");
+    // Permit only floating-point roundoff at the passive-label bounds.
+    labeled = Math.max(0, Math.min(store, labeled));
     const prob = probability(o, fusion), quantum = size(o, store);
     const ratio = store ? labeled / store : 0;
     f.time++;
