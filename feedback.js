@@ -116,8 +116,8 @@ class FeedbackView {
     const peak = Math.max(...results.map(r => r.quinone), 0.001);
     const color = { WT: "cyan", P187S: "gold", R139W: "purple" };
     const pct = n => (100 * n).toFixed(1) + "%";
-    return `<h3>Same starting pools &middot; 60 s of tonic drive</h3>
-      <p>Only the NQO1 variant changes. These copies use the current controls, including the R139W full-length fraction (${pct(sim.p.fullLength)}). The live neuron is unchanged.</p>
+    return `<h3>Same starting pools &middot; 60 s of imposed tonic drive (${sim.p.tonic} Hz)</h3>
+      <p>Only the NQO1 variant changes. No SNc membrane integration occurs in this isolated terminal assay. These copies use the current controls, including the R139W full-length fraction (${pct(sim.p.fullLength)}). The live neuron is unchanged.</p>
       <h3>Dopamine-derived quinones</h3>
       ${results.map(r => `<div class="comparison"><div class="row"><b class="${color[r.variant]}">${r.variant}</b>
         <span>${r.quinone.toFixed(2)} au</span></div><div class="bar"><i class="${color[r.variant]}" style="width:${100 * r.quinone / peak}%"></i></div></div>`).join("")}
