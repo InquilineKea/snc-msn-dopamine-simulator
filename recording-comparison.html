@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike to Spine | Recording comparison bench</title>
+<meta name="description" content="Compare actual simulated dopamine-neuron recordings and retained parameter epochs; inspect matched signal differences, provenance, and missing samples.">
+<link rel="icon" href="icon.svg"><style>
+:root{color-scheme:dark;--ink:#ebf3ff;--muted:#a2b6cb;--panel:#102336;--line:#2c465d;--a:#62e1df;--b:#ffb665;--d:#b5a1ff}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#08131f;font:15px/1.55 system-ui,sans-serif}main{max-width:1250px;margin:auto;padding:24px}a{color:var(--a)}h1{font-size:clamp(28px,5vw,48px);margin:12px 0 0;line-height:1.1}h2{margin-top:0;font-size:20px}small,.muted{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}.grid>div{min-width:0}button,select,input{font:inherit;color:inherit;background:#172e42;border:1px solid #466b85;border-radius:7px;padding:8px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}label{display:flex;flex-direction:column;gap:5px}button.primary{background:#185560}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffda8f;outline-offset:2px}canvas{display:block;width:100%;height:300px;background:#0b1928;border-radius:9px;touch-action:pan-y}#deltaPlot{height:180px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}th{color:var(--muted)}.tablewrap{overflow:auto}.stat{font-variant-numeric:tabular-nums;white-space:pre-wrap}.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}summary{cursor:pointer;font-weight:650}.warn{color:#ffcd94}.legend span{margin-right:15px}.nav{font-size:13px}.status{min-height:1.5em}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){main{padding:14px}.cols{grid-template-columns:1fr}.card{padding:12px}canvas{height:235px}}
+</style></head><body><main>
+<nav class="nav"><a href="./">← Spike to Spine simulator</a> · <a href="scientific-audit.html">Scientific audit</a> · <a href="review-guide.html">Experiment guide</a> · <a href="https://thealexkchen.github.io/dopamine-workbenches.html">Dopamine tools map</a></nav>
+<h1>Recording comparison bench</h1><p class="muted">Put two simulated experiments side by side, and see which parameter changes, probe selections and observed signals explain their differences. The traces are model outputs, not biological recordings.</p>
+<section class="card"><h2>1 · Load a run or reproduce a matched comparison</h2>
+<p>In the simulator, pause after a run and use <b>Run JSON</b>. Load the saved file below. Load a second file or reuse the first for pre/post epoch comparison. Nothing is uploaded; files stay in this browser.</p>
+<div class="grid"><label>Recording A<input type="file" id="fileA" accept=".json,application/json"><span id="nameA" class="muted">No recording selected</span></label><label>Recording B (optional)<input type="file" id="fileB" accept=".json,application/json"><span id="nameB" class="muted">No recording selected</span></label><div><button id="demo" class="primary">Generate matched burst / no-burst example</button><p class="muted">Same generated D1 MSN/SNc starting state; no background inputs. Only B receives a dopamine-neuron current step at 100 ms.</p></div></div>
+<div class="row"><button id="same">Use A as B</button><button id="clear">Clear B</button><span id="status" role="status" aria-live="polite" class="status"></span></div>
+</section>
+<section class="card"><h2>2 · Choose the retained observation</h2><div class="grid">
+<label>A: epoch<select id="epochA"></select><span id="metaA" class="muted"></span></label><label>B: epoch<select id="epochB"></select><span id="metaB" class="muted"></span></label>
+<label>Signal<select id="field"></select><span class="muted">Field names match the JSON export. “au” denotes model-relative units; other unlabeled variables can be dimensionless indices.</span></label>
+<label>Time alignment<select id="alignment"><option value="elapsed">From each retained epoch start</option><option value="absolute">Original simulation clocks</option></select><span class="muted">Epoch start is not necessarily stimulus onset. Overlap only; no interpolation.</span></label></div>
+<p id="coverage" class="muted"></p><p id="caution" class="warn"></p>
+<details open><summary>Parameter and observation-context differences</summary><div class="tablewrap"><table><thead><tr><th>Setting</th><th>A</th><th>B</th></tr></thead><tbody id="differences"></tbody></table></div></details>
+</section>
+<section class="card"><h2>3 · Absolute signal and signed contrast</h2><div class="legend"><span style="color:var(--a)">● A</span><span style="color:var(--b)">● B</span><span style="color:var(--d)">● B − A</span></div>
+<canvas id="plot" role="img" aria-label="Original signal traces for the selected observation"></canvas><canvas id="deltaPlot" role="img" aria-label="Signed difference time series"></canvas>
+<label>Inspect a sample<input type="range" id="cursor" min="0" max="0" value="0" step="1"></label><output id="point" class="stat"></output>
+<div class="tablewrap"><table><thead><tr><th>Measure</th><th>A</th><th>B</th><th>B − A</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="muted">Area uses the trapezoid rule over adjacent valid 1 ms samples (field units × ms). Missing values cut the line and integral; no zero filling. A difference is descriptive, not automatically causal: independently saved runs can differ in starting state, random input and unrecorded events. Sample maxima are not sub-millisecond spike waveforms.</p>
+<button id="csv">Export plotted samples as CSV</button>
+</section></main>
+<script src="public-cells.js"></script><script src="channels.js"></script><script src="nigra.js"></script><script src="spine-dynamics.js"></script><script src="anatomy.js"></script><script src="homeostasis.js"></script><script src="systems.js"></script><script src="cable.js"></script><script src="model.js"></script><script src="recording-provenance.js"></script><script src="run-compare.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), R=RunCompare;
+let a=null,b=null,view=null,busy=false,loadToken={A:0,B:0};
+const fmt=x=>x===null||x===undefined?"—":typeof x==="number"?Number(x.toPrecision(6)).toString():String(x);
+function errors(s){$("status").textContent=s;}
+function epoch(side) {let r=side==="A"?a:b;return r?.epochs[+$("epoch"+side).value]??null;}
+function set(side,r,name) {
+  if(side==="A")a=r;else b=r;
+  $("name"+side).textContent=name;
+  const sel=$("epoch"+side);sel.replaceChildren();
+  if(r)r.epochs.forEach((e,i)=>sel.add(new Option("#"+e.id+" · "+(e.context.phase||"unknown")+" · "+e.retained_first_ms+"–"+e.retained_last_ms+" ms",i)));
+  if(r)sel.value=String(r.epochs.length-1);
+  refreshFields();
+}
+async function file(side,event){
+  const f=event.target.files[0];if(!f)return;
+  const token=++loadToken[side];
+  if(f.size>80*1024*1024){errors("Recording is larger than 80 MiB; use an original Run JSON export.");return;}
+  try{const r=R.validate(JSON.parse(await f.text()));if(token!==loadToken[side])return;set(side,r,f.name);errors("Validated "+r.run.retained_samples+" contiguous samples.");}catch(e){if(token===loadToken[side])errors(e.message);}
+}
+$("fileA").onchange=e=>file("A",e);$("fileB").onchange=e=>file("B",e);
+$("same").onclick=()=>{if(a){++loadToken.B;set("B",a,"Same export as A");if(a.epochs.length>1){$("epochA").value=String(a.epochs.length-2);refreshFields();}}};
+$("clear").onclick=()=>{++loadToken.B;$("fileB").value="";set("B",null,"No recording selected");};
+function refreshFields() {
+  const x=epoch("A"),y=epoch("B"),old=$("field").value;
+  const common=y?new Set(R.fields(y)):null;const f=x?R.fields(x).filter(k=>!common||common.has(k)):[];
+  $("field").replaceChildren(...f.map(k=>new Option(k,k)));
+  if(f.includes(old))$("field").value=old;else if(f.includes("extracellular_nM"))$("field").value="extracellular_nM";
+  redraw();
+}
+$("epochA").onchange=refreshFields;$("epochB").onchange=refreshFields;$("field").onchange=redraw;$("alignment").onchange=redraw;
+function tr(table,parts){const row=document.createElement("tr");parts.forEach((x,i)=>{let c=document.createElement(i?"td":"th");c.textContent=fmt(x);row.append(c);});table.append(row);}
+function redraw(){
+  const x=epoch("A"),y=epoch("B"),field=$("field").value;
+  $("metaA").textContent=x?x.rows.length+" samples; "+(x.rows[0].specimen||"")+" / "+(x.rows[0].probe||""):"";
+  $("metaB").textContent=y?y.rows.length+" samples; "+(y.rows[0].specimen||"")+" / "+(y.rows[0].probe||""):"";
+  $("differences").replaceChildren();
+  if(y&&x){const dif=R.differences(x,y);if(!dif.length)tr($("differences"),["No recorded setting differences","",""]);else dif.forEach(d=>tr($("differences"),d));}
+  else tr($("differences"),["Choose recording B to inspect differences","",""]);
+  view=x&&field?R.compare(x,y,field,$("alignment").value):null;
+  $("coverage").textContent=view?.rows.length?view.rows.length+" overlapping samples • "+view.start+"–"+view.end+" ms • "+field:"No overlapping numeric samples selected.";
+  const missing=view?.rows.filter(r=>!r.comparable).length??0;
+  $("caution").textContent=missing?missing+" sample differences masked: the selected probe/contact identity differs between runs. Original traces remain visible.":y?"Alignment does not certify identical initial states or matched intervention history.":"Single recording: choose B for a contrast.";
+  $("stats").replaceChildren();const s=view?.stats;
+  if(s)for(const [k,label] of [["count","Finite samples"],["min","Minimum"],["max","Maximum"],["peakTime","Maximum at time (ms)"],["mean","Sample mean"],["integral","Integral (units × ms)"],["intervals","Integrated intervals"]])tr($("stats"),[label,s.a?.[k],s.b?.[k],s.delta?.[k]]);
+  $("cursor").max=String(Math.max(0,(view?.rows.length??1)-1));$("cursor").value="0";$("csv").disabled=!view?.rows.length;
+  drawAll();
+}
+function plot(id,keys,colors) {
+  const canvas=$(id),w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const c=canvas.getContext("2d");c.scale(dpr,dpr);c.clearRect(0,0,w,h);
+  const rows=view?.rows??[], pad=[61,20,16,28],pw=w-pad[0]-pad[1],ph=h-pad[2]-pad[3];
+  if(!rows.length){c.fillStyle="#a2b6cb";c.fillText("No data",20,40);return;}
+  let min=Infinity,max=-Infinity;for(const r of rows)for(const k of keys)if(r[k]!==null){min=Math.min(min,r[k]);max=Math.max(max,r[k]);}
+  if(!Number.isFinite(min)){c.fillStyle="#a2b6cb";c.fillText("No finite paired values",20,40);return;}
+  if(keys.includes("d")){min=Math.min(min,0);max=Math.max(max,0);}
+  if(min===max){let margin=Math.max(1e-6,Math.abs(min)*.05);min-=margin;max+=margin;}else{let margin=(max-min)*.07;min-=margin;max+=margin;}
+  const px=i=>pad[0]+pw*i/Math.max(1,rows.length-1),py=v=>pad[2]+ph*(max-v)/(max-min);
+  c.font="11px system-ui";c.strokeStyle="#294257";c.fillStyle="#a2b6cb";
+  for(let i=0;i<=4;i++){const val=min+(max-min)*i/4,y=py(val);c.beginPath();c.moveTo(pad[0],y);c.lineTo(w-pad[1],y);c.stroke();c.textAlign="right";c.fillText(fmt(val).slice(0,10),pad[0]-6,y+4);}
+  if(min<0&&max>0){c.strokeStyle="#7893a6";c.beginPath();c.moveTo(pad[0],py(0));c.lineTo(w-pad[1],py(0));c.stroke();}
+  c.textAlign="left";c.fillText(view.start+" ms",pad[0],h-8);c.textAlign="right";c.fillText(view.end+" ms",w-pad[1],h-8);
+  keys.forEach((k,j)=>{c.strokeStyle=colors[j];c.fillStyle=colors[j];c.lineWidth=1.6;c.beginPath();let active=false;rows.forEach((r,i)=>{if(r[k]===null){active=false;return;}if(active)c.lineTo(px(i),py(r[k]));else{c.moveTo(px(i),py(r[k]));if(rows.length===1||rows[i+1]?.[k]===null){c.fillRect(px(i)-1,py(r[k])-1,3,3);}}active=true;});c.stroke();});
+  const i=Math.min(rows.length-1,+$("cursor").value);c.strokeStyle="#f1f3ff";c.lineWidth=1;c.setLineDash([4,4]);c.beginPath();c.moveTo(px(i),pad[2]);c.lineTo(px(i),h-pad[3]);c.stroke();c.setLineDash([]);
+  canvas.onclick=e=>{$("cursor").value=String(Math.round(Math.max(0,Math.min(1,(e.offsetX-pad[0])/pw))*(rows.length-1)));drawAll();};
+}
+function drawAll(){plot("plot",["x","y"],["#62e1df","#ffb665"]);plot("deltaPlot",["d"],["#b5a1ff"]);const r=view?.rows[+$("cursor").value];$("point").textContent=r?"Time "+r.t+" ms   |   A "+fmt(r.x)+"   |   B "+fmt(r.y)+"   |   B − A "+fmt(r.d):"—";}
+$("cursor").oninput=drawAll;addEventListener("resize",drawAll);
+$("csv").onclick=()=>{if(!view?.rows.length)return;const body=RecordingProvenance.csv(view.rows.map(r=>({time_ms:r.t,field:$("field").value,A:r.x,B:r.y,B_minus_A:r.d,comparable:r.comparable})));const u=URL.createObjectURL(new Blob([body],{type:"text/csv"})),l=document.createElement("a");l.href=u;l.download="spike-to-spine-comparison.csv";l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$("demo").onclick=async()=>{
+ if(busy)return;busy=true;$("demo").disabled=true;const ta=++loadToken.A,tb=++loadToken.B;
+ try{
+  errors("Running two matched model arms (1,200 ms each)…");await new Promise(r=>setTimeout(r,30));
+  const m=Striatum,p=m.defaults("D1","circuit"),initial=m.create(p),arms=[];
+  for(const cue of [false,true]){
+    const sim=structuredClone(initial),rec=RecordingProvenance.create(10000),rows=[];
+    rec.reset({reason:"generated matched burst example",seed_at_segment_start:sim.seed,anatomy:"circuit",cue_ms:cue?100:null});
+    for(let i=0;i<1200;i++){
+      if(cue&&i===100)m.fire(sim,"burst");
+      const peak=m.tick(sim,false,0),epoch=rec.observe(sim.time,sim.p,{phase:"demo",protocol:cue?"SNc burst at 100 ms":"no burst",background_input_enabled:false,compute_boundary:"cpu"});
+      rows.push({time_ms:sim.time,parameter_epoch:epoch,probe_id:0,contact_index:-1,specimen:"generated circuit",probe:"MSN soma",soma_mV:peak>0?peak:sim.c.v,SNc_soma_mV:Math.max(sim.snc.nodes[0].v,sim.snc.nodes[0].peak),extracellular_nM:sim.t.da,arrivals:sim.snc.arrivals,cAMP:sim.s.camp,PKA:sim.s.pka,quinone_au:sim.t.quinone,ATP:sim.t.atp,ROS:sim.t.ros});
+      if(i%50===49)await new Promise(r=>setTimeout(r,0));
+    }
+    arms.push(R.validate(rec.bundle(rows,sim.p)));
+  }
+  if(ta===loadToken.A)set("A",arms[0],"Actual model run: no burst");if(tb===loadToken.B)set("B",arms[1],"Actual model run: SNc burst");
+  errors("Both 1,200-sample model arms generated. Choose arrivals, extracellular_nM, or soma_mV to explore.");
+ }catch(e){errors("Example failed: "+e.message);}finally{busy=false;$("demo").disabled=false;}
+};
+refreshFields();
+</script></body></html>

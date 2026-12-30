@@ -75,3 +75,8 @@ See the [scientific audit](https://inquilinekea.github.io/snc-msn-dopamine-simul
 ### Recording exports and reproducibility
 
 The live 1 ms ring buffer keeps the latest 10,000 samples. **Export CSV** provides a rectangular, unrounded sample table; **Run JSON** contains matching samples, immutable parameter epochs, initialization and warm-up context, the post-sample RNG state and current probe identifiers. Changing a parameter preserves the previous recorded settings. The JSON is not a full replay archive: it does not retain all manual events, full hidden state, or the separate 0.1 ms capture. Run `node recording-provenance.test.cjs` for the fast ring-buffer, parameter-history and CSV invariants, or `node audit-check.cjs` for model checks.
+
+
+### Recording comparison bench
+
+[Compare recordings](https://inquilinekea.github.io/snc-msn-dopamine-simulator/recording-comparison.html) by loading two Run JSON exports or comparing two retained epochs of one recording. Select shared numeric readouts, elapsed epoch or absolute clock alignment, and inspect signed contrasts with gaps preserved. Local probe/contact mismatches mask differences. The built-in example runs the actual public model twice from identical initial state (no background drive, B receives a burst command after 100 ms). Independently uploaded observations are not automatically controlled experiments. No files leave the browser. `node run-compare.test.cjs` validates alignment, gaps, provenance and malformed samples.

@@ -17,5 +17,7 @@ jobs:
           node-version: 22
       - name: Verify rolling recording provenance and exports
         run: node recording-provenance.test.cjs
+      - name: Verify recording comparison and alignment
+        run: node run-compare.test.cjs
       - name: Reproduce public-edition checks
         run: node audit-check.cjs
