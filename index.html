@@ -104,7 +104,7 @@
     <div class="tools">
       <button id="performanceButton" class="quiet" aria-label="Performance and acceleration" title="Performance and acceleration" aria-haspopup="dialog"><i data-icon="bars"></i><span>Performance</span></button>
       <button id="notes" class="quiet" aria-label="Model notes" title="Model notes &amp; sources"><i data-icon="book"></i><span>Model notes</span></button>
-      <button id="export" class="quiet" aria-label="Export CSV" title="Export recording and parameters to CSV"><i data-icon="download"></i><span>Export CSV</span></button>
+      <button id="export" class="quiet" aria-label="Export CSV" title="Export 1 ms recording ring buffer and parameter snapshot at export; not the 0.1 ms capture or full parameter history"><i data-icon="download"></i><span>Export CSV</span></button>
     </div>
     <div class="transport">
       <span id="timer"><b class="light"></b><span id="clock">00:00.000</span></span>
@@ -317,8 +317,8 @@
             <div id="molecularReadings" class="values"></div><div id="remodelControls"></div>
           </details>
           <details><summary>What is simulated?</summary>
-            <p>Both 3D trees are generated, not traced specimens. They are drawn at separate scales. Drag to rotate and click a branch to inspect.</p>
-            <p>The dashed extension, 8 ms delay, shared striatal DA pool and MSN contacts are simulated. The highlighted spine receives glutamate, not a direct DA synapse. Receptor pools, rates and shape changes are illustrative and accelerated.</p>
+            <p>Both 3D trees are generated, not traced specimens. They are drawn at separate scales. Bright branches use a display voltage threshold, not independently measured propagation. Drag to rotate and click a branch to inspect.</p>
+            <p>The dashed connector identifies the chosen probe, not an anatomical dopamine synapse. The 8 ms delay is assumed. Halo intensity/radius follows the global well-mixed DA pool, not a local spatial concentration. The highlighted spine receives glutamate, not a direct DA synapse. Receptor pools, rates and shape changes are illustrative and accelerated.</p>
             <p>Live dopamine comes only from propagated SNc spikes. Paired experiments, fast terminal conditioning and VMAT2/variant comparisons are separate reference protocols with prescribed drive.</p>
           </details>
         </section>
@@ -467,7 +467,7 @@
           <div class="twin">
             <button data-blocks="1">Run 1 block</button><button class="primary" data-blocks="10">Run 10 blocks</button>
           </div>
-          <output id="plasticity">Matched cue: a D1 burst or D2 dip. Try a delay of 0.7 s, then compare with 3 s.</output>
+          <output id="plasticity">Matched cue: a modeled D1 burst or D2 dip. The ordinary remodeling rule explicitly favors delay near 0.75 s; this is a built-in timing prior, not an emergent fit. Try 0.7 s and 3 s.</output>
           <details><summary>How growth and loss work</summary>
             <p>Learning uses a separate paired trial and an identical no-cue control, not spontaneous activity. The probe uses your terminal, synaptic and receptor settings. NMDA, CaMKII, a matching receptor response and PKA gate growth.</p>
             <p>Aging and injury are adjustable loss scenarios. Aging preferentially removes stubby contacts in this model. Severe DA depletion adds pruning in D2 cells. These rates and shape preferences are hypotheses, not human aging estimates.</p>
@@ -1109,7 +1109,7 @@
             <p>Move the oxidation source without changing its total rate. The remaining source is uniform. Thiol and enzyme totals stay fixed. Geometry and rates are hypotheses.</p>
           </details>
           <details id="quantalOptions">
-            <summary>Vesicles &amp; extracellular space</summary>
+            <summary>Vesicles &amp; extracellular space</summary><p>76 sites is a synchronous local population-density cluster, not a reconstructed single axon. The 6% fusion probability is a derived scenario; 3,000 and 9,800 molecules are alternative packet assumptions.</p>
             <div class="pulse-pair">
               <label>Sites<select id="pulseSites"><option>1</option><option>16</option><option selected>76</option></select></label>
               <label>Fusion seed<input type="number" id="pulseSeed" min="0" max="4294967295" value="42"></label>
