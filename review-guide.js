@@ -7,8 +7,8 @@
   const run=document.getElementById("reviewRun"),hint=document.getElementById("reviewHint");
   const text = {
     circuit:{summary:"SNc stimulation → distal propagation → modeled DA release → MSN response. Compare Spikes and DA; the 8 ms connection is a model assumption.",run:"Stimulate SNc (+300 pA)",mode:"circuit"},
-    loading:{summary:"VMAT2 loading depends on a proton gradient. Stored dopamine can still be released when loading is blocked. Compare matched 60 s terminal histories.",run:"Set blocked + compare",mode:"loading"},
-    redox:{summary:"Compare WT, P187S and R139W enzyme scenarios from the same starting pools. The modeled quinone/ROS values are not human carrier effects.",run:"Compare variants (60 s)",mode:"redox"},
+    loading:{summary:"VMAT2 loading depends on a proton gradient. Stored dopamine can still be released when loading is blocked. Compare matched 60 s terminal histories at imposed tonic drive; your live VMAT2 setting is unchanged.",run:"Compare blocked vs normal",mode:"loading"},
+    redox:{summary:"Compare WT, P187S and R139W enzyme scenarios from the same starting pools at imposed tonic drive. The modeled quinone/ROS values are not human carrier effects.",run:"Compare variants (60 s)",mode:"redox"},
     other:{summary:"Select a guided experiment; all original controls, recordings and model notes remain available.",run:"",mode:"other"}
   };
   function current(){
@@ -35,11 +35,9 @@
   });
   run.addEventListener("click",()=>{
     const key=current();
-    if(key==="circuit")stimulate("burst");
+    if(key==="circuit")document.getElementById("exciteSNc").click();
     else if(key==="loading"){
-      const blocked=document.querySelector('#loadingModes [data-vmat="0"]');
-      blocked.click();
-      document.getElementById("compare").click();
+      compare(0);
     }else if(key==="redox")document.getElementById("compareVariants").click();
     sync();
   });
