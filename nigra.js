@@ -6,7 +6,7 @@ function makeNigra() {
   const dt = 0.1;
   let geometry;
 
-  // Preserve the measured paths (x,y,z,diameter in um) and the axon-bearing
+  // Preserve the supplied paths (generated in the public edition; x,y,z,diameter in um) and the axon-bearing
   // dendrite. Integrate axial resistance and lateral area along each taper.
   function reconstruct() {
     if (geometry) return geometry;
