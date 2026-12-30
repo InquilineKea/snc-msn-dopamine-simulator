@@ -1,0 +1,36 @@
+"use strict";
+const assert=require("node:assert/strict");
+const P=require("./recording-provenance.js");
+const p=P.create(4), params={type:"D1",vmat:1,variant:"WT"}, context={phase:"warmup",background_input_enabled:true,compute_boundary:"cpu",protocol:"none"};
+p.reset({seed_at_segment_start:7919,reason:"fresh"});
+const slots=new Array(4);
+function sample(t){const parameter_epoch=p.observe(t,params,context);const row={time_ms:t,parameter_epoch,probe:"branch, A",nullable:null,x:1e-12};slots[t%4]=row;return row;}
+assert.equal(sample(1).parameter_epoch,1);
+assert.equal(sample(2).parameter_epoch,1);
+context.phase="live";assert.equal(sample(3).parameter_epoch,2);
+params.vmat=.5;const e=sample(4).parameter_epoch;assert.equal(e,3);
+params.variant="P187S";assert.equal(sample(5).parameter_epoch,4);
+assert.equal(sample(6).parameter_epoch,4);
+const retained=[3,4,5,6].map(t=>slots[t%4]);
+const b=p.bundle(retained,params);
+assert.equal(b.retained_first_ms,3);
+assert.equal(b.retained_last_ms,6);
+assert.equal(b.retained_samples,4);
+assert.deepEqual(b.parameter_epochs.map(x=>[x.id,x.parameters.vmat,x.parameters.variant,x.context.phase,x.retained_samples]),[[2,1,"WT","live",1],[3,.5,"WT","live",1],[4,.5,"P187S","live",2]]);
+assert.equal(p.retainedEpochs,3);
+params.vmat=.8;
+assert.equal(b.parameters_at_export.vmat,.5,"Export metadata must be detached from live mutable controls");
+assert.equal(b.parameter_epochs[0].parameters.vmat,1,"Historical controls must not be overwritten");
+assert.throws(()=>p.bundle([{...retained[0],parameter_epoch:1}],params),/mismatch/);
+assert.throws(()=>p.observe(8,params,context),/contiguous/);
+assert.equal(sample(7).parameter_epoch,5);
+for(let t=8;t<40;t++){params.vmat=(t%10)/10;sample(t);}
+assert.ok(p.retainedEpochs<=4,"Epoch memory must stay bounded by retained sample count");
+const csv=P.csv([{a:"x,y",b:1e-12,c:null},{b:2.123456789012345,a:'a"b',extra:"=1+1",c:undefined}]);
+assert.equal(csv,'a,b,c,extra\r\n"x,y",1e-12,,\r\n"a""b",2.123456789012345,,\'=1+1\r\n');
+p.reset({reason:"conditioned",seed_at_segment_start:99});assert.equal(p.segment,2);assert.equal(p.retainedEpochs,0);params.vmat=1;
+const fresh=sample(1);assert.equal(fresh.parameter_epoch,1);
+assert.equal(p.bundle([fresh],params).segment_initialization.reason,"conditioned");
+assert.throws(()=>p.bundle([],params),/No recorded samples/);
+assert.throws(()=>P.create(0),/positive/);
+console.log("Recording provenance checks passed: epoch changes, immutable snapshots, ring wrap, reset, continuity, CSV precision/escaping, missing values and formula safety.");

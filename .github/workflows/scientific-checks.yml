@@ -15,5 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify rolling recording provenance and exports
+        run: node recording-provenance.test.cjs
       - name: Reproduce public-edition checks
         run: node audit-check.cjs

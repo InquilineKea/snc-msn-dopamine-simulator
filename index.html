@@ -81,6 +81,7 @@
   <script defer src="trial-panel.js"></script>
   <script defer src="circuit-panel.js"></script>
   <script defer src="pulse-panel.js"></script>
+  <script defer src="recording-provenance.js"></script>
   <script defer src="app.js"></script>
   <script defer src="review-guide.js"></script>
 </head>
@@ -104,7 +105,8 @@
     <div class="tools">
       <button id="performanceButton" class="quiet" aria-label="Performance and acceleration" title="Performance and acceleration" aria-haspopup="dialog"><i data-icon="bars"></i><span>Performance</span></button>
       <button id="notes" class="quiet" aria-label="Model notes" title="Model notes &amp; sources"><i data-icon="book"></i><span>Model notes</span></button>
-      <button id="export" class="quiet" aria-label="Export CSV" title="Export 1 ms recording ring buffer and parameter snapshot at export; not the 0.1 ms capture or full parameter history"><i data-icon="download"></i><span>Export CSV</span></button>
+      <button id="export" class="quiet" aria-label="Export CSV" title="Export a rectangular 1 ms sample table; match parameter_epoch to Run JSON for settings history"><i data-icon="download"></i><span>Export CSV</span></button>
+      <button id="exportRun" class="quiet" aria-label="Export run JSON" title="Export retained samples plus parameter epochs and recording metadata; not a complete state replay"><i data-icon="download"></i><span>Run JSON</span></button>
     </div>
     <div class="transport">
       <span id="timer"><b class="light"></b><span id="clock">00:00.000</span></span>
@@ -1319,7 +1321,7 @@
       <p>Protein coordinates and microscopy are experimental, not generated anatomy. See <a href="sources/evidence.md" target="_blank" rel="noopener">figure credits, licenses and structure sources</a>.</p>
       <p>In <b>Systems</b>, stimulate one spine, release a tracer, change metabolism, or inspect glial exchange. The model balances amounts of Na, K, Cl and Ca across its represented pools. It does not conserve all molecular species or solve electrodiffusion. Glial territories, metabolic fluxes, organelles and accelerated expression are simulated, not observed. The separate <b>calibrated tree</b> keeps the original 60-compartment MSN and Planert sweep.</p>
       <p>Click a dendrite or choose a probe. The gold ring marks the recording site. Voltage, calcium and ATP colors come from each compartment; flashes mark recent inputs. <b>Compare equal input</b> starts two runs from identical conditions. The map shows the focal run. A second copy divides its nominal input over eight branches. This differs from <b>8 branches</b>, which multiplies the total drive by eight.</p>
-      <p>In a capture, drag the time slider or click the plot. Voltage resolves 0.1 ms; chemistry and currents show 1 ms snapshots. The orange line marks stimulus onset. Exiting replay leaves the live neuron paused at the end of the 200 ms recording. The graph redraws the past when you change probes; CSV keeps the site selected during recording.</p>
+      <p>In a capture, drag the time slider or click the plot. Voltage resolves 0.1 ms; chemistry and currents show 1 ms snapshots. The orange line marks stimulus onset. Exiting replay leaves the live neuron paused at the end of the 200 ms recording. The graph redraws the past when you change probes; CSV keeps the site selected during recording. Export CSV for a rectangular table at 1 ms resolution; Run JSON contains the matching sample rows, parameter epochs and initialization context. Neither export contains the entire state required for exact replay.</p>
       <p><b>Inside soma</b> shows the MSN nucleus, endoplasmic reticulum and mitochondria. The Na/K pump and calcium transport use local energy. Nuclear calcium and CREB drive a simplified transcript and protein pool that changes AMPA support. These indices are illustrative, not concentrations. The separate <b>Feedback</b> workspace belongs to the dopamine-producing neuron.</p>
       <p><b>Proteins 3D</b> shows experimental backbone coordinates in illustrative locations. Drag a structure to rotate it. Selecting an NQO1 variant changes the live model; switching PSD-95 modules and TH structures does not. <b>Human tissue</b> pauses the model and shows published microscopy. Magnification changes display size, not resolution. The two panels pan together, but are not spatially registered.</p>
       <h3>Cellular feedback</h3>

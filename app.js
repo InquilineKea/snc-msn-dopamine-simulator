@@ -92,7 +92,7 @@ function setVariant(variant) {
 function setReference(reference) {
   if (reference) $("toast").hidden = true;
   document.querySelector(".recording").hidden = document.querySelector(".transport").hidden =
-    $("export").hidden = reference;
+    $("export").hidden = $("exportRun").hidden = reference;
   $("still").hidden = !reference;
   $("still").textContent = workspace === "tissue" ? "Published microscopy \u00b7 simulation paused" : "Structure reference \u00b7 simulation paused";
 }
@@ -357,6 +357,8 @@ function meters() {
 // A fixed-length rolling recording, one sample per ms; retain within-bin spike maxima.
 const capacity = 10000;
 const recording = new Array(capacity);
+const recordingProvenance = RecordingProvenance.create(capacity);
+let recordingPhase = "live";
 let localV;
 let length = 0;
 function advance(ms, protocol = null, bias = sim.p.current, background = true, playback = false) {
@@ -368,14 +370,14 @@ function advance(ms, protocol = null, bias = sim.p.current, background = true, p
     const peak = M.tick(sim, !protocol && background, current, protocol?.sample,
       parallel ? Acceleration.dispatch : null);
     if (parallel && Acceleration.waiting()) {
-      Acceleration.onCommit(() => record(peak, current, protocol));
+      Acceleration.onCommit(() => record(peak, current, protocol, !protocol && background, "parallel-boundary"));
       return i + 1;
     }
-    record(peak, current, protocol);
+    record(peak, current, protocol, !protocol && background, "cpu");
   }
   return ms;
 }
-function record(peak, current, protocol) {
+function record(peak, current, protocol, background, boundary) {
     const { time, t, c, m, spikes, s, p } = sim;
     const fill = M.filling(t);
     const index = time % capacity;
@@ -396,8 +398,13 @@ function record(peak, current, protocol) {
         input: n.input, v: n.v, ca: n.ca, atp: n.atp, er: n.er, mito: n.mito, weight: n.weight,
         sodium: n.sodium, iNa: n.iNa, iK: n.iK, iCa: n.iCa, syn: n.syn, pump: n.pump
       })) } });
+    const epoch = recordingProvenance.observe(time, p, {
+      phase: protocol ? "capture" : recordingPhase, protocol: protocol?.kind || "none",
+      background_input_enabled: !!background, compute_boundary: boundary
+    });
     recording[time % capacity] = {
-      time_ms: time, specimen: c.sample ? Anatomy.geometry(c.sample).name : "reference", soma_mV: peak > 0 ? peak : c.v, first_dendrite_mV: c.dend,
+      time_ms: time, parameter_epoch: epoch, probe_id: map.probe, contact_index: map.contact,
+      rng_state_after_sample: sim.seed, burst_remaining_ms: sim.burst, dip_remaining_ms: sim.dip, specimen: c.sample ? Anatomy.geometry(c.sample).name : "reference", soma_mV: peak > 0 ? peak : c.v, first_dendrite_mV: c.dend,
       probe: probe.name, probe_mV: localV[map.probe][index], AIS_mV: localV[1][index], bouton_mV: localV[3][index],
       probe_Ca: probe.ca, probe_ATP: probe.atp, probe_ER: probe.er, probe_mito_Ca: probe.mito,
       probe_Na_load: probe.sodium, cell_ATP: c.atp, nuclear_Ca: c.nuclear, transcript: c.transcript,
@@ -637,7 +644,11 @@ function load(type, preset, sample = $("sample").value) {
   }
   localV = sim.c.nodes.map(() => new Float32Array(capacity));
   length = 0;
-  advance(sample ? 200 : 2000);
+  recordingProvenance.reset({reason: "fresh experiment", preset, anatomy: sample || "reference",
+    seed_at_segment_start: sim.seed, terminal_precondition_seconds: preset === "low" ? 180 : 0,
+    included_warmup_ms: sample ? 200 : 2000});
+  recordingPhase = "warmup";
+  try { advance(sample ? 200 : 2000); } finally { recordingPhase = "live"; }
   $("preset").value = preset;
   $("cellLabel").textContent = sample && Anatomy.synthetic ? `${sim.p.type} \u00b7 Simulated anatomy` :
     l3 ? "Area 46 \u00b7 Feb27n" : sample ? `${type} \u00b7 WT-P270-20` :
@@ -817,21 +828,32 @@ function assay() {
   modal("results", "Current clamp");
 }
 
-function exportCSV() {
+function retainedRows() {
   Acceleration.flush();
-  if (!length) return notice("Run the simulation to record new samples.");
-  const keys = Object.keys(recording[sim.time % capacity]);
-  const rows = [keys.join(",")];
-  for (let t = sim.time - length + 1; t <= sim.time; t++) {
-    rows.push(Object.values(recording[t % capacity]).map(n => typeof n === "number" ? +n.toFixed(5) : n).join(","));
-  }
-  rows.push("", "parameter_at_export,value", ...Object.entries(sim.p).map(pair => pair.join(",")));
-  const cell = Anatomy.synthetic ? `simulated-${sim.p.type}` : sim.p.sample === "l3" ? "Feb27n" : sim.p.type;
-  downloadCSV(rows.join("\r\n"), `Striatum-${cell}-${sim.time}ms.csv`);
+  if (!length) return [];
+  return Array.from({length}, (_, i) => recording[(sim.time - length + 1 + i) % capacity]);
 }
-function downloadCSV(text, filename) {
+function recordingFilename(extension) {
+  const cell = Anatomy.synthetic ? `simulated-${sim.p.type}` : sim.p.sample === "l3" ? "Feb27n" : sim.p.type;
+  return `Striatum-${cell}-${sim.time}ms.${extension}`;
+}
+function exportCSV() {
+  const rows = retainedRows();
+  if (!rows.length) return notice("Run the simulation to record new samples.");
+  downloadCSV(RecordingProvenance.csv(rows), recordingFilename("csv"));
+}
+function exportRunJSON() {
+  const rows = retainedRows();
+  if (!rows.length) return notice("Run the simulation to record new samples.");
+  const bundle = recordingProvenance.bundle(rows, sim.p);
+  bundle.exported_at_utc = new Date().toISOString();
+  bundle.source = "https://github.com/InquilineKea/snc-msn-dopamine-simulator";
+  downloadFile(JSON.stringify(bundle, null, 2), recordingFilename("json"), "application/json");
+}
+function downloadCSV(text, filename) { downloadFile(text, filename, "text/csv;charset=utf-8"); }
+function downloadFile(text, filename, mime) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  link.href = URL.createObjectURL(new Blob([text], {type: mime}));
   const project = document.querySelector(".project-name")?.dataset.project;
   link.download = project ? filename.replace(/^Striatum-/, `${project}-`) : filename;
   link.click();
@@ -1095,6 +1117,8 @@ $("cue").onchange = () => { sim.p.cue = $("cue").value; $("preset").value = "cus
 $("condition").onclick = () => {
   M.condition(sim, 60);
   sim.time = length = 0;
+  recordingProvenance.reset({reason: "terminal conditioned and fast cell reinitialized",
+    seed_at_segment_start: sim.seed, terminal_precondition_seconds: 60, anatomy: sim.p.sample || "reference"});
   render();
   notice("Terminal advanced 60 s. A new recording starts at rest.");
 };
@@ -1122,6 +1146,7 @@ $("notes").onclick = () => modal("guide", "Model notes & sources");
 $("pairedTrials").onclick = () => TrialPanel.open();
 $("close").onclick = () => $("modal").close();
 $("export").onclick = exportCSV;
+$("exportRun").onclick = exportRunJSON;
 $("assay").onclick = () => { endCapture(); assay(); };
 $("terminalButton").onclick = () => tab($("terminalMap").hidden ? "vesicles" : "inputs");
 $("openLoading").onclick = () => tab("vesicles");
