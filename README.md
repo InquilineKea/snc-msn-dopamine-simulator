@@ -67,3 +67,7 @@ See [microscopy credits, licenses and protein sources](sources/evidence.md).
 ### Guided reviewer entry
 
 The top experiment dock opens the existing circuit, VMAT2, and NQO1 workspaces and runs the corresponding documented controls only when clicked. See [guided experiments and model-evidence boundaries](review-guide.html), with separate companion [Dopamine Quantum Chemistry](https://inquilinekea.github.io/dopamine-redox-chemistry/) and [NQO1 structural rescue atlas](https://inquilinekea.github.io/nqo1-molecular-rescue-atlas-public/). The public pages distinguish models from reference anatomy and actual biochemical measurements.
+
+### Independent public-edition numerical audit
+
+See the [scientific audit](https://inquilinekea.github.io/snc-msn-dopamine-simulator/scientific-audit.html) for selected source-derived checks, primary physiology citations, model boundaries and the fitted-versus-generated distinction. From the public repository root, run `node audit-check.cjs`; append `--full` for the slower generated-MSN current-step profiles. The harness evaluates the browser globals in source order without requiring absent specimen files. These checks establish numerical consistency only, not biological or clinical validation.
