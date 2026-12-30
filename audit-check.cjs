@@ -6,7 +6,7 @@
 'use strict';
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const c=vm.createContext({console,performance,structuredClone});
-for(const f of ['public-cells.js','channels.js','nigra.js','spine-dynamics.js','anatomy.js','homeostasis.js','systems.js','cable.js','model.js','sources/pathway-data.js','release-field.js','oxidative-domains.js','redox-kinetics.js','dopamine-pathway.js','terminal-defense.js','bouton.js','striatal-field.js','burst-protocol.js','spine-assay.js','defense-assay.js','vesicle-lumen.js','pore-mobilization.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),c,{filename:f});
+for(const f of ['public-cells.js','channels.js','nigra.js','spine-dynamics.js','anatomy.js','homeostasis.js','systems.js','cable.js','model.js','sources/pathway-data.js','release-field.js','oxidative-domains.js','redox-kinetics.js','dopamine-pathway.js','pulse-trace.js','terminal-defense.js','bouton.js','striatal-field.js','burst-protocol.js','spine-assay.js','defense-assay.js','vesicle-lumen.js','pore-mobilization.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,f),'utf8'),c,{filename:f});
 const M=vm.runInContext('Striatum',c),P=vm.runInContext('DopaminePathway',c),N=vm.runInContext('Nigra',c),R=vm.runInContext('ReleaseField',c);
 const out={scope:'public generated-anatomy edition; independent selected numerical checks',geometry:{},clamp:[],legacy:[],ledger:[]};
 for(const k of ['msn','l3']){const g=M.cable.anatomy.geometry(k);assert.ok(g.segments.every((n,i)=>i===0?n.parent===-1:n.parent>=0&&n.parent<i));assert.ok(g.segments.every(n=>n.cap>0&&Number.isFinite(n.cap)));out.geometry[k]={name:g.name,segments:g.segments.length,vertices:g.vertices};}
